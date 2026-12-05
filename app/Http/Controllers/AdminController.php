@@ -8,24 +8,410 @@ use App\Models\Employee;
 use App\Models\EmployeeType;
 use App\Models\District;
 use App\Models\Order;
+use App\Models\Target;
+use App\Models\Lead;
 use App\Models\Regions;
 use App\Models\ProductDetails;
 use App\Models\Product;
 use Yajra\DataTables\Facades\DataTables;
 use App\Helpers\ProductHelper;
 use Redirect;
+use App\Models\InfluencerVisit;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Hash;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use App\Models\Dealer;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 
 class AdminController extends Controller
 {
 
     
-    
+    public function getFilterEmployees(Request $request)
+    {
+        $productId = ProductHelper::getSelectedProductId();
+          $employees = Employee::query()
+            ->whereRaw("JSON_CONTAINS(products, ?)", ['["' . $productId . '"]'])
+            ->select('id', 'name', 'employee_type_id', 'district_id')
+            ->whereHas('district', function ($query) use ($request) {
+
+                if ($request->filled('region_id')) {
+                    $query->where('regions_id', $request->region_id);
+                }
+
+            })
+            ->when($request->filled('employee_type_id'), function ($query) use ($request) {
+                $query->where('employee_type_id', $request->employee_type_id);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return response()->json([
+            'employees' => $employees,
+            'employee_count' => $employees->count()
+        ]);
+    }
+    public function filterDashboard(Request $request)
+    {
+        $productId = ProductHelper::getSelectedProductId();
+        // 1. Get employees based on filters
+        $employeeQuery = Employee::whereRaw("JSON_CONTAINS(products, ?)", ['["' . $productId . '"]']);
+
+        // Region filter
+        if ($request->filled('region_id')) {
+            $employeeQuery->whereHas('district', function ($query) use ($request) {
+                $query->where('regions_id', $request->region_id);
+            });
+        }
+
+        // Executive / Employee Type filter
+        if ($request->filled('employee_type_id')) {
+            $employeeQuery->where('employee_type_id', $request->employee_type_id);
+        }
+
+        // Specific employee filter
+        if ($request->filled('employee_id')) {
+            $employeeQuery->where('id', $request->employee_id);
+        }
+
+        // Get employee IDs
+        $employeeIds = $employeeQuery->pluck('id');
+
+        // 2. Get Influencer Visits
+        $influencerQuery = InfluencerVisit::whereIn('created_by', $employeeIds);
+        $leadQuery = Lead::whereIn('created_by', $employeeIds)->whereIn('status', ['Opened', 'Follow Up']);
+        $wonLeadQuery = Lead::whereIn('created_by', $employeeIds)->where('status', 'Won');
+        $openLeadQuery = Lead::whereIn('created_by', $employeeIds)->where('status', 'Opened');
+        $openInfluencerQuery = InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Opened');
+        $fromDate = $request->fromDate;
+        $toDate = !empty($request->toDate)
+            ? $request->toDate
+            : now()->toDateString();
+
+        $uniqueLeadCount = Lead::whereBetween('created_at', [
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
+            ->whereIn('created_by', $employeeIds)
+            ->where(function ($q) {
+                $q->where('status', '!=', 'Follow Up')
+                ->orWhere(function ($q2) {
+                    $q2->where('status', 'Follow Up')
+                        ->whereNotNull('follow_up_date');
+                });
+            })
+            ->selectRaw('phone, MAX(total_quantity) as total_quantity')
+            ->groupBy('phone')
+            ->get()
+            ->sum('total_quantity');
+        $wonLeadCount = Lead::whereBetween('created_at', [
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
+            ->whereIn('created_by', $employeeIds)
+            ->where('status', 'Won')
+            ->selectRaw('phone, MAX(total_quantity) as total_quantity')
+            ->groupBy('phone')
+            ->get()
+            ->sum('total_quantity');
+        $lostLeadCount = Lead::whereBetween('created_at', [
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
+            ->whereIn('created_by', $employeeIds)
+            ->where('status', 'Lost')
+            ->selectRaw('phone, MAX(total_quantity) as total_quantity')
+            ->groupBy('phone')
+            ->get()
+            ->sum('total_quantity');
+        $uniqueInfluencerCount = InfluencerVisit::whereBetween('created_at', [
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
+            ->whereIn('created_by', $employeeIds)
+            ->where(function ($q) {
+                $q->where('status', '!=', 'Follow Up')
+                ->orWhere(function ($q2) {
+                    $q2->where('status', 'Follow Up')
+                        ->whereNotNull('follow_up_date');
+                });
+            })
+            ->selectRaw('phone, MAX(total_deal_volume) as total_deal_volume')
+            ->groupBy('phone')
+            ->get()
+            ->sum('total_deal_volume');
+        $wonInfluencerCount = InfluencerVisit::whereBetween('created_at', [
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
+            ->whereIn('created_by', $employeeIds)
+            ->where('status', 'Won')
+            ->selectRaw('phone, MAX(won_volume) as won_volume')
+            ->groupBy('phone')
+            ->get()
+            ->sum('won_volume');
+        $lostInfluencerCount = InfluencerVisit::whereBetween('created_at', [
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
+            ->whereIn('created_by', $employeeIds)
+            ->where('status', 'Lost')
+            ->selectRaw('phone, MAX(lost_volume) as lost_volume')
+            ->groupBy('phone')
+            ->get()
+            ->sum('lost_volume');
+        $LeadLostCountQuery=Lead::whereIn('created_by', $employeeIds)->where('status', 'Lost');;     
+        $InfluencerWonCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Won');     ;  
+        $InfluencerLostCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Lost');     
+
+          // From date
+        if ($request->filled('from_date')) {
+            $influencerQuery->whereDate('created_at', '>=', $request->from_date);
+            $leadQuery->whereDate('created_at', '>=', $request->from_date);
+            $openLeadQuery->whereDate('created_at', '>=', $request->from_date);
+            $wonLeadQuery->whereDate('created_at', '>=', $request->from_date);
+            $LeadLostCountQuery->whereDate('created_at', '>=', $request->from_date);
+            $InfluencerWonCountQuery->whereDate('created_at', '>=', $request->from_date);
+            $InfluencerLostCountQuery->whereDate('created_at', '>=', $request->from_date);
+        }
+
+        // To date
+        if ($request->filled('to_date')) {
+            $influencerQuery->whereDate('created_at', '<=', $request->to_date);
+            $leadQuery->whereDate('created_at', '<=', $request->to_date);
+            $openLeadQuery->whereDate('created_at', '<=', $request->to_date);
+            $wonLeadQuery->whereDate('created_at', '<=', $request->to_date);
+            $LeadLostCountQuery->whereDate('created_at', '<=', $request->to_date);
+            $InfluencerWonCountQuery->whereDate('created_at', '<=', $request->to_date);
+            $InfluencerLostCountQuery->whereDate('created_at', '<=', $request->to_date);
+        }
+        $monthlyTargetCount = 0;
+
+
+        if ($request->filled('from_date')) {
+
+            $fromDate = Carbon::parse($request->from_date)->startOfMonth();
+
+            $toDate = $request->filled('to_date')
+                ? Carbon::parse($request->to_date)->endOfMonth()
+                : now()->endOfMonth();
+
+            // $targetQuery = Target::whereIn('employee_id', $employeeIds)
+            //     ->where('product_id', $productId);
+
+            // $targetQuery->where(function ($query) use ($fromDate, $toDate) {
+
+            //     $currentDate = $fromDate->copy()->startOfMonth();
+            //     $endDate = $toDate->copy()->startOfMonth();
+
+            //     while ($currentDate->lte($endDate)) {
+
+            //         $year = $currentDate->year;
+            //         $month = $currentDate->format('F');
+
+            //         $query->orWhere(function ($q) use ($year, $month) {
+            //             $q->where('year', $year)
+            //             ->where('month', $month);
+            //         });
+
+            //         $currentDate->addMonth();
+            //     }
+            // });
+
+            // $monthlyTargetCount = $targetQuery->sum('order_quantity');
+            $monthlyTargetCount = Target::whereIn('employee_id', $employeeIds)
+                ->where('product_id', $productId)
+                ->whereRaw(
+                    "STR_TO_DATE(CONCAT(year, '-', month, '-01'), '%Y-%M-%d') BETWEEN ? AND ?",
+                    [
+                        $fromDate->toDateString(),
+                        $toDate->toDateString()
+                    ]
+                )
+                ->sum('order_quantity');
+        }
+        $achievedQuery = DB::table('order_items')
+            ->where('product_id', $productId)
+            ->whereIn('order_id', function ($query) use ($employeeIds, $productId, $request) {
+
+                $query->select('id')
+                    ->from('orders')
+                    ->whereIn('created_by', $employeeIds)
+                    ->where('product_id', $productId)
+                    ->where('order_approved', '1');
+
+                // From Date
+                if ($request->filled('from_date')) {
+                    $query->whereDate('created_at', '>=', $request->from_date);
+                }
+
+                // To Date
+                if ($request->filled('to_date')) {
+                    $query->whereDate('created_at', '<=', $request->to_date);
+                }
+            });
+            
+        $achievementCount = $achievedQuery->sum('total_quantity');
+        // Sum order quantity
+        // Total influencer count
+        $influencerCount = $influencerQuery->count();
+        $openFollowupCount = $leadQuery->count();
+        $openLeadCount = $openLeadQuery->sum("total_quantity");
+        $openInfluencerCount = $openInfluencerQuery->sum("total_deal_volume");
+        $LeadWonCount = $wonLeadQuery->count();
+
+        $LeadLostCount=$LeadLostCountQuery->count();     
+        $InfluencerLostCount=$InfluencerLostCountQuery->count();     
+        $InfluencerWonCount=$InfluencerWonCountQuery->count();     
+
+        // using the same request filters.
+        $period = CarbonPeriod::create(
+            $fromDate,
+            '1 month',
+            $toDate
+        );
+
+        $labels = [];
+        $targetData = [];
+        $achievedData = [];
+        // dd($employeeIds);
+        foreach ($period as $date) {
+            $labels[] = $date->format('F');
+
+            $monthKey = $date->format('Y-m');
+
+            $targetData[$monthKey] = 0;
+            $achievedData[$monthKey] = 0;
+        }
+
+        $monthlyTargets = DB::table('targets')
+            ->selectRaw('year, month, SUM(order_quantity) as total')
+            ->where('product_id', $productId)
+            ->whereIn('employee_id', $employeeIds)
+            ->whereRaw(
+                "STR_TO_DATE(CONCAT(year, '-', month, '-01'), '%Y-%M-%d') BETWEEN ? AND ?",
+                [
+                    $fromDate->toDateString(),
+                    $toDate->toDateString()
+                ]
+            )
+            ->groupBy('year', 'month')
+            ->get();
+
+        foreach ($monthlyTargets as $row) {
+
+            // Convert month name to numeric month
+            $monthNumber = Carbon::parse($row->month . ' 1 ' . $row->year)->format('m');
+
+            $key = sprintf('%04d-%02d', $row->year, $monthNumber);
+
+            if (array_key_exists($key, $targetData)) {
+                $targetData[$key] = (float) $row->total;
+            }
+        }
+        $monthlyAchievements = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->selectRaw('
+                YEAR(orders.created_at) as year,
+                MONTH(orders.created_at) as month,
+                SUM(order_items.total_quantity) as total
+            ')
+            ->where('order_items.product_id', $productId)
+            ->where('orders.product_id', $productId)
+            ->whereIn('orders.created_by', $employeeIds)
+            ->where('orders.order_approved', '1')
+            ->when($request->filled('from_date'), function ($query) use ($request) {
+                $query->whereDate('orders.created_at', '>=', $request->from_date);
+            })
+            ->when($request->filled('to_date'), function ($query) use ($request) {
+                $query->whereDate('orders.created_at', '<=', $request->to_date);
+            })
+            ->groupByRaw('YEAR(orders.created_at), MONTH(orders.created_at)')
+            ->orderByRaw('YEAR(orders.created_at), MONTH(orders.created_at)')
+            ->get();
+            foreach ($monthlyAchievements as $row) {
+
+                $key = sprintf('%04d-%02d', $row->year, $row->month);
+
+                if (array_key_exists($key, $achievedData)) {
+                    $achievedData[$key] = (float) $row->total ;
+                }
+            }
+            // dd($employeeIds);
+        // $dealerWiseData = Order::with('dealer')
+        //     ->select('dealer_id')
+        //    ->selectRaw('SUM(invoice_quantity) as total_quantity')
+        //     ->whereIn('created_by', $employeeIds)
+        //     ->where('product_id', $productId)
+        //     ->whereNotNull('dealer_id')
+        //     ->when($request->filled('from_date'), function ($query) use ($request) {
+        //         $query->whereDate('created_at', '>=', $request->from_date);
+        //     })
+        //     ->when($request->filled('to_date'), function ($query) use ($request) {
+        //         $query->whereDate('created_at', '<=', $request->to_date);
+        //     })
+        //     ->groupBy('dealer_id')
+        //     ->get();
+       $dealerWiseData = Order::query()
+    ->join('order_items', 'orders.id', '=', 'order_items.order_id')
+    ->select('orders.dealer_id')
+    ->selectRaw('SUM(order_items.total_quantity) as total_quantity')
+    ->whereIn('orders.created_by', $employeeIds)
+    ->where('orders.product_id', $productId)
+    ->whereNotNull('orders.dealer_id')
+    ->whereNotNull('orders.created_by')
+    ->when($request->filled('from_date'), function ($query) use ($request) {
+        $query->whereDate('orders.created_at', '>=', $request->from_date);
+    })
+    ->when($request->filled('to_date'), function ($query) use ($request) {
+        $query->whereDate('orders.created_at', '<=', $request->to_date);
+    })
+    ->groupBy('orders.dealer_id')
+    ->get();
+
+
+        $dealerLabels = [];
+        $dealerQuantities = [];
+        foreach ($dealerWiseData as $row) {
+
+            $dealerLabels[] = $row->dealer
+                ? $row->dealer->dealer_name
+                : 'Unknown Dealer';
+            
+            $dealerQuantities[] = (float) $row->total_quantity;
+        }
+      
+        return response()->json([
+            'influencerCount'     => $influencerCount,
+            'openFollowupCount'   => $openFollowupCount,
+            'LeadWonCount'   => $LeadWonCount,
+            'monthlyTargetCount'  => $monthlyTargetCount,
+            'achievementCount'    => $achievementCount,
+            'openLeadCount'    => $openLeadCount,
+            'uniqueLeadCount'    => $uniqueLeadCount,
+            'wonLeadCount'        => $wonLeadCount,
+            'lostLeadCount'    => $lostLeadCount,
+            'openInfluencerCount'    => $openInfluencerCount,
+            'uniqueInfluencerCount'    => $uniqueInfluencerCount,
+            'wonInfluencerCount'        => $wonInfluencerCount,
+            'lostInfluencerCount'    => $lostInfluencerCount,
+            'LeadLostCount'    => $LeadLostCount,
+            'InfluencerLostCount'    => $InfluencerLostCount,
+            'InfluencerWonCount'    => $InfluencerWonCount,
+            'executiveChart' => [
+                    'labels'   => $labels,
+                    'target'   => array_values($targetData),
+                    'achieved' => array_values($achievedData),
+                ],
+            'dealerChart' => [
+                'labels' => $dealerLabels,
+                'quantities' => $dealerQuantities,
+            ],
+        ]);
+    }
     public function login()
     {
         return view('login');
@@ -75,9 +461,12 @@ class AdminController extends Controller
         switch ($user->role_id) {
             case 1: return view('admin.dashboard', compact('user')); 
             case 2: 
+                $productId = ProductHelper::getSelectedProductId();
                 $employeeTypes = EmployeeType::select('id', 'type_name')->get();
                 $regions = Regions::select('id', 'name')->get();
-                return view('sales.dashboard',compact('employeeTypes', 'regions'));
+                $employeeCount = Employee::whereRaw("JSON_CONTAINS(products, ?)", ['["' . $productId . '"]'])
+                ->count();
+                return view('sales.dashboard',compact('employeeTypes', 'regions','employeeCount'));
             case 3: return view('accounts.dashboard', compact('user')); 
             case 4: return view('logistics.dashboard', compact('user')); 
             case 5: 

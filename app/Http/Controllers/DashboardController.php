@@ -30,6 +30,9 @@ use App\Exports\AashiyanaOrdersExport;
 use App\Exports\TisconOrdersExport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Helpers\ProductHelper;
+use App\Models\EmployeeType;
+use App\Models\Regions;
+
 class DashboardController extends Controller
 {
     public function salesDashboard()
@@ -39,7 +42,7 @@ class DashboardController extends Controller
         $todaysActivities = Activity::whereDate('assigned_date', $today)->count();
         $pendingActivities = Activity::where('status', 'Pending')->count();
         $completedActivities = Activity::where('status', 'Completed')->count();
-
+       
         return view('sales.dashboard', compact('todaysActivities', 'pendingActivities', 'completedActivities'));
     }
     public function accountsDashboard()
