@@ -8,7 +8,7 @@
     $dashboard =  [
          
         
-        'attendance' => 78,
+        // 'attendance' => 78,
         'monthly' => [
             'labels'   => ['January', 'February', 'March', 'April', 'May'],
             'target'   => [5.8, 5.5, 5.0, 4.4, 4.6],
@@ -263,12 +263,12 @@
         <div class="ed-left">
 
             <section class="ed-panel">
-                <h2 class="ed-panel-title">Attendance Overview</h2>
+                <h2 class="ed-panel-title">Overall Performance Rating</h2>
                 <div class="ed-attendance">
-                    <div class="ed-progress"><span id="attendanceBar" style="width:{{ (int) $dashboard['attendance'] }}%"></span></div>
+                    <div class="ed-progress"><span id="performanceBar" style="width:50%"></span></div>
                     <div class="ed-progress-labels">
                         <span class="l">0%</span>
-                        <span class="m">{{ (int) $dashboard['attendance'] }}%</span>
+                        <span class="m" id="performanceBarPercentage"></span>
                         <span class="r">100%</span>
                     </div>
                 </div>
@@ -575,8 +575,8 @@ function loadDealerSalesChart(dealer) {
     const labels = dealer.labels || [];
     const values = dealer.quantities || []; // Corrected here
 
-    console.log('Dealer Labels:', labels);
-    console.log('Dealer Quantities:', values);
+    // console.log('Dealer Labels:', labels);
+    // console.log('Dealer Quantities:', values);
 
     const dealerColors = [
         '#bd1515',
@@ -849,6 +849,68 @@ $(document).ready(function () {
                     { label: 'Lost', value: lostQty, color: '#111111' }
                 ]);
 
+                
+
+                // =====================================
+                // Overall Performance Rating
+                // =====================================
+
+                const performance = response.performance || {};
+
+                // Get values from backend
+                const targetLeads = Number(performance.TargetUniqueLeads) || 0;
+                const targetVisits = Number(performance.TargetCustomerVisits) || 0;
+
+                const uniqueLeadQty = Number(performance.uniqueLeadCreationQty) || 0;
+                const uniqueInfluencerQty = Number(performance.uniqueinfluencerCreationQty) || 0;
+
+                const leadWon = Number(performance.LeadWonCount) || 0;
+                const influencerWon = Number(performance.InfluencerWonCount) || 0;
+
+                // 1. Leads Creation - Maximum 40%
+                const leadCreationScore = targetLeads > 0
+                    ? Math.min((uniqueLeadQty / targetLeads) * 40, 40)
+                    : 0;
+
+                // 2. Leads Won - Maximum 15%
+                const leadWonScore = Math.min((leadWon / 100) * 15, 15);
+
+                // 3. Influencers Won - Maximum 15%
+                const influencerWonScore = Math.min((influencerWon / 100) * 15, 15);
+
+                // 4. Influencer Visits - Maximum 30%
+                const influencerVisitScore = targetVisits > 0
+                    ? Math.min((uniqueInfluencerQty / targetVisits) * 30, 30)
+                    : 0;
+
+                // Calculate overall performance
+                let overallPerformance =
+                    leadCreationScore +
+                    leadWonScore +
+                    influencerWonScore +
+                    influencerVisitScore;
+
+                // Restrict between 0 and 100
+                overallPerformance = Math.max(0, Math.min(overallPerformance, 100));
+
+                // Update progress bar
+                $('#performanceBar').css('width', overallPerformance + '%');
+
+                // Update percentage label
+                $('#performanceBarPercentage').text(
+                    overallPerformance.toFixed(1) + '%'
+                );
+
+                // console.log('Performance Breakdown:', {
+                //     leadCreationScore: leadCreationScore.toFixed(2),
+                //     leadWonScore: leadWonScore.toFixed(2),
+                //     influencerWonScore: influencerWonScore.toFixed(2),
+                //     influencerVisitScore: influencerVisitScore.toFixed(2),
+                //     overallPerformance: overallPerformance.toFixed(2)
+                // });
+
+                //performance end here
+
                 // Count Donut
                 let won = Number(response.LeadWonCount)+Number(response.InfluencerWonCount) || 0;
                 let open = Number(response.influencerCount)+Number(response.openFollowupCount) || 0;
@@ -902,7 +964,6 @@ $(document).ready(function () {
 
                     currentMonthGauge.update();
                 }
-console.log(response.dealerChart);
                 loadDealerSalesChart(response.dealerChart);
                 loadExecutiveChart(response.executiveChart);
             },

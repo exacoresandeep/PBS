@@ -90,7 +90,7 @@ class AdminController extends Controller
         $toDate = !empty($request->toDate)
             ? $request->toDate
             : now()->toDateString();
-
+        
         $uniqueLeadCount = Lead::whereBetween('created_at', [
                 $fromDate . ' 00:00:00',
                 $toDate . ' 23:59:59'
@@ -143,6 +143,7 @@ class AdminController extends Controller
             ->groupBy('phone')
             ->get()
             ->sum('total_deal_volume');
+        
         $wonInfluencerCount = InfluencerVisit::whereBetween('created_at', [
                 $fromDate . ' 00:00:00',
                 $toDate . ' 23:59:59'
@@ -163,8 +164,8 @@ class AdminController extends Controller
             ->groupBy('phone')
             ->get()
             ->sum('lost_volume');
-        $LeadLostCountQuery=Lead::whereIn('created_by', $employeeIds)->where('status', 'Lost');;     
-        $InfluencerWonCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Won');     ;  
+        $LeadLostCountQuery=Lead::whereIn('created_by', $employeeIds)->where('status', 'Lost');    
+        $InfluencerWonCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Won');       
         $InfluencerLostCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Lost');     
 
           // From date
@@ -288,7 +289,7 @@ class AdminController extends Controller
         }
 
         $monthlyTargets = DB::table('targets')
-            ->selectRaw('year, month, SUM(order_quantity) as total')
+            ->selectRaw('year, month, SUM(order_quantity) as total,SUM(unique_lead) as unique_leads,SUM(customer_visit) as customer_visits')
             ->where('product_id', $productId)
             ->whereIn('employee_id', $employeeIds)
             ->whereRaw(
@@ -300,7 +301,8 @@ class AdminController extends Controller
             )
             ->groupBy('year', 'month')
             ->get();
-
+        $TargetUniqueLeads=0;
+        $TargetCustomerVisits=0;
         foreach ($monthlyTargets as $row) {
 
             // Convert month name to numeric month
@@ -311,6 +313,8 @@ class AdminController extends Controller
             if (array_key_exists($key, $targetData)) {
                 $targetData[$key] = (float) $row->total;
             }
+            $TargetUniqueLeads=$TargetUniqueLeads+$row->unique_leads;
+            $TargetCustomerVisits=$TargetCustomerVisits+$row->customer_visits;
         }
         $monthlyAchievements = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -340,21 +344,7 @@ class AdminController extends Controller
                     $achievedData[$key] = (float) $row->total ;
                 }
             }
-            // dd($employeeIds);
-        // $dealerWiseData = Order::with('dealer')
-        //     ->select('dealer_id')
-        //    ->selectRaw('SUM(invoice_quantity) as total_quantity')
-        //     ->whereIn('created_by', $employeeIds)
-        //     ->where('product_id', $productId)
-        //     ->whereNotNull('dealer_id')
-        //     ->when($request->filled('from_date'), function ($query) use ($request) {
-        //         $query->whereDate('created_at', '>=', $request->from_date);
-        //     })
-        //     ->when($request->filled('to_date'), function ($query) use ($request) {
-        //         $query->whereDate('created_at', '<=', $request->to_date);
-        //     })
-        //     ->groupBy('dealer_id')
-        //     ->get();
+       
        $dealerWiseData = Order::query()
     ->join('order_items', 'orders.id', '=', 'order_items.order_id')
     ->select('orders.dealer_id')
@@ -405,6 +395,16 @@ class AdminController extends Controller
                     'labels'   => $labels,
                     'target'   => array_values($targetData),
                     'achieved' => array_values($achievedData),
+                ],
+            'performance' => [
+                    'TargetUniqueLeads'   =>  $TargetUniqueLeads,
+                    'TargetCustomerVisits'   =>  $TargetCustomerVisits,
+
+                    'LeadWonCount'   =>  $LeadWonCount,
+                    'InfluencerWonCount'   =>  $InfluencerWonCount,
+
+                    'uniqueLeadCreationQty'   =>  $uniqueLeadCount,
+                    'uniqueinfluencerCreationQty'   =>  $uniqueInfluencerCount,
                 ],
             'dealerChart' => [
                 'labels' => $dealerLabels,
