@@ -66,6 +66,12 @@
                 
             </li>
              <li>
+                    <a class="menu-title" href="{{ route('sales.productivity') }}">
+                        <i class="fa fa-shopping-cart" aria-hidden="true"></i>
+                        Productivity <span class="icon-right"></span>
+                    </a>
+                </li>
+             <li>
                 <a class="menu-title" href="{{ route('sales.orders.index') }}">
                     <i class="fa fa-shopping-cart" aria-hidden="true"></i>
                     Order Request <span class="icon-right"></span>

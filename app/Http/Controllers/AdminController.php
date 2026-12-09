@@ -345,22 +345,22 @@ class AdminController extends Controller
                 }
             }
        
-       $dealerWiseData = Order::query()
-    ->join('order_items', 'orders.id', '=', 'order_items.order_id')
-    ->select('orders.dealer_id')
-    ->selectRaw('SUM(order_items.total_quantity) as total_quantity')
-    ->whereIn('orders.created_by', $employeeIds)
-    ->where('orders.product_id', $productId)
-    ->whereNotNull('orders.dealer_id')
-    ->whereNotNull('orders.created_by')
-    ->when($request->filled('from_date'), function ($query) use ($request) {
-        $query->whereDate('orders.created_at', '>=', $request->from_date);
-    })
-    ->when($request->filled('to_date'), function ($query) use ($request) {
-        $query->whereDate('orders.created_at', '<=', $request->to_date);
-    })
-    ->groupBy('orders.dealer_id')
-    ->get();
+        $dealerWiseData = Order::query()
+        ->join('order_items', 'orders.id', '=', 'order_items.order_id')
+        ->select('orders.dealer_id')
+        ->selectRaw('SUM(order_items.total_quantity) as total_quantity')
+        ->whereIn('orders.created_by', $employeeIds)
+        ->where('orders.product_id', $productId)
+        ->whereNotNull('orders.dealer_id')
+        ->whereNotNull('orders.created_by')
+        ->when($request->filled('from_date'), function ($query) use ($request) {
+            $query->whereDate('orders.created_at', '>=', $request->from_date);
+        })
+        ->when($request->filled('to_date'), function ($query) use ($request) {
+            $query->whereDate('orders.created_at', '<=', $request->to_date);
+        })
+        ->groupBy('orders.dealer_id')
+        ->get();
 
 
         $dealerLabels = [];
@@ -449,7 +449,16 @@ class AdminController extends Controller
 
         return back()->with('error', 'Invalid Username or Password');
     }
+      
+    public function productivity(){
+        $productId = ProductHelper::getSelectedProductId();
+        $employeeTypes = EmployeeType::select('id', 'type_name')->get();
+        $regions = Regions::select('id', 'name')->get();
+        $employeeCount = Employee::whereRaw("JSON_CONTAINS(products, ?)", ['["' . $productId . '"]'])
+        ->count();
+        return view('sales.dashboard',compact('employeeTypes', 'regions','employeeCount'));
 
+    }
     public function dashboard()
     {
         $user = Auth::user();
@@ -466,7 +475,7 @@ class AdminController extends Controller
                 $regions = Regions::select('id', 'name')->get();
                 $employeeCount = Employee::whereRaw("JSON_CONTAINS(products, ?)", ['["' . $productId . '"]'])
                 ->count();
-                return view('sales.dashboard',compact('employeeTypes', 'regions','employeeCount'));
+                return view('sales.dashboard_bkp',compact('employeeTypes', 'regions','employeeCount'));
             case 3: return view('accounts.dashboard', compact('user')); 
             case 4: return view('logistics.dashboard', compact('user')); 
             case 5: 

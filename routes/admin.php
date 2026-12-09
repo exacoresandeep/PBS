@@ -31,6 +31,7 @@ Route::middleware('api.maintenance')->group(function () {
 
     Route::prefix('sales')->middleware('auth')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('sales.dashboard');
+        Route::get('/productivity', [AdminController::class, 'productivity'])->name('sales.productivity');
         Route::get('/get-filter-employees', [AdminController::class, 'getFilterEmployees'])
         ->name('sales.getFilterEmployees');
         Route::get('/filterDashboard', [AdminController::class, 'filterDashboard'])
