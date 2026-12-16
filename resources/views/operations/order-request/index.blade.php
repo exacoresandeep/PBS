@@ -95,7 +95,8 @@
                     <th>Quantity</th>
                     <th>Status</th>
                     <th>Vehicle Status</th>
-                    <th>Remarks</th>
+                    <th>Vehicle Remarks</th>
+                    <th>Operations Remarks</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -199,6 +200,7 @@ $('#vehicleStatusFilter')
                     }
                 },
                 { data: 'vehicle_remarks', name: 'vehicle_remarks' },
+                { data: 'operation_remarks', name: 'operation_remarks' },
                 { data: 'action', name: 'action', orderable: false, searchable: false }
             ],
             error: function(xhr, error, code) {
@@ -250,9 +252,12 @@ $('#vehicleStatusFilter')
                         $('#view_total_outstanding').text(order.total_outstanding);
                         if (order.order_approved == "1") {
                             $('#vehicle_status_section').show();
+                            $('#vehicle_remark_section').hide();
                         } else {
                             $('#vehicle_status_section').hide();
+                            $('#vehicle_remark_section').show();
                         }
+                        $("#remarks").val(order.operation_remarks);
 
                         // $('#view_total_outstanding').text(order.total_outstanding);
                         // $('#view_due_date_days').text(order.due_date_days >= 0 
@@ -471,6 +476,38 @@ $(document).on('click', '#submit_vehicle_status', function () {
                 Swal.fire('Success', response.message, 'success');
                 $('#viewModal').modal('hide');
                $('#ordersTable').DataTable().ajax.reload();
+            } else {
+                Swal.fire('Error', response.message, 'error');
+            }
+        },
+        error: function () {
+            Swal.fire('Error', 'Something went wrong.', 'error');
+        }
+    });
+});
+$(document).on('click', '#submit_remark_status', function () {
+    var remarks = $('#remarks').val();
+    var orderId = $('#view_order_id').text().replace('OD00', ''); 
+
+    if (!remarks) {
+        Swal.fire('Warning', 'Please enter status.', 'warning');
+        return;
+    }
+
+    $.ajax({
+        url: '/operations/orders/change-remark-status/' + orderId,
+        type: 'POST',
+        data: {
+            _token: '{{ csrf_token() }}',
+            vehicle_status: status,
+            remarks: remarks
+        },
+        success: function (response) {
+            if (response.success) {
+                Swal.fire('Success', response.message, 'success');
+                $('#viewModal').modal('hide');
+                $('#ordersTable').DataTable().ajax.reload();
+                
             } else {
                 Swal.fire('Error', response.message, 'error');
             }

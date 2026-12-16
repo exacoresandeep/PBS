@@ -221,6 +221,7 @@ class OperationsController extends Controller
    
     public function getSalesOrders(Request $request)
     {
+        // dd("Sdd");
         $query = Order::with([
                 'orderType',
                 'vehicleCategory',
@@ -474,6 +475,7 @@ class OperationsController extends Controller
     }
     public function orderList(Request $request)
     {
+        
         $productID = ProductHelper::getSelectedProductId();
 
 	    $statusFilter = $request->get('status');  
@@ -537,7 +539,7 @@ class OperationsController extends Controller
             }
 
         } else {
-            $orders->where('created_at', '>=', now()->subDays(30)->startOfDay());
+             $orders->where('created_at', '>=', now()->subDays(30)->startOfDay());
         }
 
          if (!empty($vehicleStatus)) {
@@ -665,6 +667,16 @@ class OperationsController extends Controller
                             return implode(' ', array_slice($words, 0, 6)) . '...';
                         }
                         return $order->vehicle_remarks;
+                    }
+                    return "NA";
+                })
+                ->addColumn('operation_remarks', function ($order) {
+                    if (!empty($order->operation_remarks)) {
+                        $words = explode(' ', $order->operation_remarks);
+                        if (count($words) > 6) {
+                            return implode(' ', array_slice($words, 0, 6)) . '...';
+                        }
+                        return $order->operation_remarks;
                     }
                     return "NA";
                 })
@@ -1308,6 +1320,7 @@ class OperationsController extends Controller
 	    'credit_days' => $order->credit_days,
             'reason_for_rejection' => $order->reason_for_rejection,
             'remarks' => $order->order_remarks ?? "NA",
+            'operation_remarks' => $order->operation_remarks ?? "NA",
             'order_approved' => $order->order_approved, 
             'vehicle_remarks' => $order->vehicle_remarks, 
             'vehicle_status' => $order->vehicle_status, 
@@ -1672,6 +1685,24 @@ class OperationsController extends Controller
     
         $order->vehicle_status = $request->vehicle_status;
         $order->vehicle_remarks = $request->remarks;
+        $order->save();
+    
+        return response()->json(['success' => true, 'message' => 'Vehicle status updated successfully.']);
+    }
+    public function changeRemarkStatus(Request $request, $id)
+    {
+        $order = Order::find($id);
+
+        if (!$order) {
+            return response()->json(['success' => false, 'message' => 'Order not found.']);
+        }
+    
+        // if ($order->order_approved != 1) {
+        //     return response()->json(['success' => false, 'message' => 'Only approved orders can be updated.']);
+        // }
+    
+        // $order->vehicle_status = $request->vehicle_status;
+        $order->operation_remarks = $request->remarks;
         $order->save();
     
         return response()->json(['success' => true, 'message' => 'Vehicle status updated successfully.']);

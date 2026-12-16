@@ -326,6 +326,7 @@ Route::middleware('api.maintenance')->group(function () {
             Route::get('/list', [OperationsController::class, 'orderList'])->name('operations.orders.list');
             Route::get('/view/{id}', [OperationsController::class, 'viewOrder'])->name('view');
             Route::post('/change-status/{id}', [OperationsController::class, 'changeStatus'])->name('operations.orders.changeStatus');
+            Route::post('/change-remark-status/{id}', [OperationsController::class, 'changeRemarkStatus'])->name('operations.orders.changeRemarkStatus');
             Route::get('/export', [OperationsController::class, 'export'])->name('operations.orders.export'); 
 	        Route::get('/exportAllOrder', [OperationsController::class, 'exportAllOrder'])->name('operations.orders.exportAllOrder'); 
 	    });

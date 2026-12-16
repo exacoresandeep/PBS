@@ -33,6 +33,7 @@
                     <th>Emp Name - Code</th>
                     <th>Amount</th>
                     <th>Status</th>
+                    <th>Operaton Remarks</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -67,6 +68,7 @@
                 { data: 'employee_name_code', name: 'employee_name_code' },
                 { data: 'amount', name: 'amount' },
                 { data: 'status', name: 'status' },
+                { data: 'operation_remarks', name: 'operation_remarks' },
                 { data: 'action', name: 'action', orderable: false, searchable: false }
             ],
             error: function(xhr, error, code) {

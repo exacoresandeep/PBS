@@ -510,7 +510,6 @@ $('#vehicleStatusFilter')
 
 
     $(document).on('click', '.view-order', function () {
-
         let orderId = $(this).data('id');
         $('#currentOrderId').val(orderId);
         $('#modalOrderId').text('Loading...');
@@ -540,9 +539,8 @@ $('#vehicleStatusFilter')
 
             
             success: function (response) {
-
                 $('#modalOrderId').text(response.order_number);
-
+                $("#remarks").val(response.order.operation_remarks);
                 let originalTotal = parseFloat(response.total_quantity) || 0;
 
                 $('#originalQuantity').text(originalTotal.toFixed(2));

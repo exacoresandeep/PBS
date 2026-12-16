@@ -87,7 +87,7 @@
 
 		            <div class="row" id="credit_details_row" style="display: block;">
                         <h5 class="mt-3">Credit Details</h5>
-<div class="col-md-6"><strong>Credit Days:</strong> <span id="view_credit_days"></span></div>
+                        <div class="col-md-6"><strong>Credit Days:</strong> <span id="view_credit_days"></span></div>
                         <div class="col-md-12">
                             <div class="alert alert-danger">
                                 <strong>Total Outstanding Amount:</strong>
@@ -103,6 +103,13 @@
                             <div class="col-md-6" id="view_reason_row" style="display: none;"><strong>Rejection Reason:</strong> <span id="view_reason"></span></div>
                         </div>
                         <div class="row mb-2" >
+                        </div>
+                    </div>
+                     <div class="row" id="vehicle_remark_section">
+                        <div class="col-md-6">
+                            <label for="remarks" class="form-label"><strong>Remarks</strong></label>
+                            <textarea class="form-control" id="remarks" rows="2" placeholder="Enter remarks..."></textarea>
+                            <br> <button class="btn btn-primary" id="submit_remark_status">Submit</button>
                         </div>
                     </div>
                     <div id="vehicle_status_section" style="display: none;" class="mt-4">

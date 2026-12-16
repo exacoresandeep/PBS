@@ -65,6 +65,7 @@ class Order extends Model
         'order_remarks',
         'vehicle_status',
         'vehicle_remarks',
+        'operation_remarks',
         'trip_allocated'
     ];
 

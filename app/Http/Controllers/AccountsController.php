@@ -66,6 +66,7 @@ class AccountsController extends Controller
                 'orders.send_for_approval_by',
                 'orders.created_at',
                 'orders.total_amount',
+                'orders.operation_remarks',
                 'orders.status'
             ])
             
@@ -244,11 +245,22 @@ class AccountsController extends Controller
                 return '<span class="badge bg-dark">Unknown</span>';
         }
             })
+            ->addColumn('operation_remarks', function ($order) {
+                    if (!empty($order->operation_remarks)) {
+                        $words = explode(' ', $order->operation_remarks);
+                        if (count($words) > 6) {
+                            return implode(' ', array_slice($words, 0, 6)) . '...';
+                        }
+                        return $order->operation_remarks;
+                    }
+                    return "NA";
+                })
             ->addColumn('action', fn($order) =>
                 '<button class="btn btn-info btn-sm view-order" data-id="' . $order->id . '" title="View">
                     <i class="fa fa-eye"></i>
                 </button>'
             )
+
             ->rawColumns(['status', 'action'])
             ->make(true);
     }

@@ -131,12 +131,17 @@
                         $('#view_status').html(order.status_badge);
 			            $('#view_scheme').html(order.scheme);
                         $('#order_status').html(order.order_status);
-                        
+                        $("#remarks").val(order.operation_remarks);
+                        //alert();console.log(order.operation_remarks);
                         $('#view_total_outstanding').text(order.total_outstanding);
                         if (order.order_approved == "1") {
                             $('#vehicle_status_section').show();
+                            $('#vehicle_remark_section').hide();
                         } else {
+                            
                             $('#vehicle_status_section').hide();
+                            $('#vehicle_remark_section').show();
+                            
                         }
 
                         // $('#view_total_outstanding').text(order.total_outstanding);
@@ -366,6 +371,7 @@ $(document).on('click', '#submit_vehicle_status', function () {
         }
     });
 });
+
 </script>
 
 @endsection
