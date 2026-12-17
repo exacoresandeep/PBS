@@ -78,7 +78,7 @@ class AccountsController extends Controller
                 'createdBy.employeeType:id,type_name',
                 'sendForApprovalBy:id,name,employee_code'
             ])
-        ->whereDate('created_at', '>=', now()->subDays(60))
+        ->whereDate('created_at', '>=', now()->subDays(30))
     		->whereHas('orderItems', function ($q) use ($productID) {
                 $q->where('product_id', $productID);
             })

@@ -122,7 +122,7 @@ class FetchItemDetails extends Command
                                 ($item['Availability Status'] ?? '') === 'Available'
                                     ? 'Available'
                                     : 'Unavailable',
-'status' => ($item['Status'] == "N") ? "Inactive" : "Active",
+                            'status' => ($item['Status'] == "N") ? "Inactive" : "Active",
                             'stock_updated_at' => Carbon::now(),
                             'rate' => 0,
                             'updated_at' => now(),
