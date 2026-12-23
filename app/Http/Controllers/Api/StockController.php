@@ -192,6 +192,9 @@ class StockController extends Controller
                 }
             }
 
+            usort($stockData, function ($a, $b) {
+                return (float)($b['OnHand'] ?? 0) <=> (float)($a['OnHand'] ?? 0);
+            });
             odbc_close($conn);
 
             return response()->json([
