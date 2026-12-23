@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Helpers\ProductHelper;
 use App\Models\Price;
+use App\Models\AssignRoute;
 use App\Models\OutstandingPayment;
 use App\Models\OutstandingNew;
 use App\Models\Dealer;
 use App\Models\District;
-use App\Models\Product;
+use App\Models\Lead;
+use Carbon\Carbon;
+use App\Models\DealerVisit;
 use App\Models\ProductType;
 use Illuminate\Http\Request;
 use DB;
@@ -20,6 +23,152 @@ use Illuminate\Validation\ValidationException;
 
 class OperationsController extends Controller
 {
+    public function getRouteOverviewOld(Request $request)
+    {
+        $request->validate([
+            'dealer_id' => 'required|integer',
+            'from_date' => 'required|date',
+            'to_date'   => 'required|date|after_or_equal:from_date',
+        ]);
+
+        $employeeId = $request->dealer_id;
+
+        // Get employee's 6 assigned routes
+        $routes = AssignRoute::where('employee_id', $employeeId)
+            ->orderBy('id')
+            ->get();
+
+        // Get lead counts for each assigned route
+        $routeCounts = Lead::selectRaw('assigned_route_id, COUNT(*) as total')
+            ->whereIn('assigned_route_id', $routes->pluck('id'))
+            ->whereBetween('created_at', [
+                Carbon::parse($request->from_date)->startOfDay(),
+                Carbon::parse($request->to_date)->endOfDay()
+            ])
+            ->groupBy('assigned_route_id')
+            ->pluck('total', 'assigned_route_id');
+
+        $labels = [];
+        $values = [];
+
+        foreach ($routes as $route) {
+            $labels[] = $route->route_name;
+            $values[] = (int) ($routeCounts[$route->id] ?? 0);
+        }
+
+        return response()->json([
+            'labels' => $labels,
+            'values' => $values
+        ]);
+    }
+    public function getRouteOverview(Request $request)
+    {
+        $request->validate([
+            'dealer_id' => 'required|integer',
+            'from_date' => 'required|date',
+            'to_date' => 'required|date|after_or_equal:from_date',
+        ]);
+
+        $employeeId = $request->dealer_id;
+
+        $routeNames = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'];
+
+        $routes = AssignRoute::where('employee_id', $employeeId)
+            ->whereIn('route_name', $routeNames)
+            ->get(['id', 'route_name', 'locations']);
+
+        $routeCounts = [];
+
+        foreach ($routeNames as $name) {
+            $routeCounts[$name] = [
+                'leads' => 0,
+                'visits' => 0
+            ];
+        }
+
+        // Map locations to route names
+        $locationRouteMap = [];
+
+        foreach ($routes as $route) {
+
+            $locations = explode(',', $route->locations ?? '');
+
+            foreach ($locations as $location) {
+
+                $location = strtolower(trim($location));
+
+                if ($location != '') {
+                    $locationRouteMap[$location] = $route->route_name;
+                }
+            }
+        }
+
+        $fromDate = Carbon::parse($request->from_date)->startOfDay();
+        $toDate = Carbon::parse($request->to_date)->endOfDay();
+
+        // ----------------------------------
+        // 1. LEAD COUNTS
+        // ----------------------------------
+
+        $leadCounts = Lead::join(
+                'dealers',
+                'leads.dealer_id',
+                '=',
+                'dealers.id'
+            )
+            ->whereBetween('leads.created_at', [$fromDate, $toDate])
+            ->whereNotNull('dealers.location')
+            ->selectRaw('LOWER(TRIM(dealers.location)) as location, COUNT(leads.id) as total')
+            ->groupByRaw('LOWER(TRIM(dealers.location))')
+            ->get();
+
+        foreach ($leadCounts as $lead) {
+
+            $location = strtolower(trim($lead->location));
+
+            if (isset($locationRouteMap[$location])) {
+
+                $routeName = $locationRouteMap[$location];
+
+                $routeCounts[$routeName]['leads'] += (int) $lead->total;
+            }
+        }
+
+        // ----------------------------------
+        // 2. DEALER VISIT COUNTS
+        // ----------------------------------
+
+        $visitCounts = DealerVisit::join(
+                'dealers',
+                'dealer_visits.dealer_id',
+                '=',
+                'dealers.id'
+            )
+            ->whereBetween('dealer_visits.created_at', [$fromDate, $toDate])
+            ->whereNotNull('dealers.location')
+            ->selectRaw('LOWER(TRIM(dealers.location)) as location, COUNT(dealer_visits.id) as total')
+            ->groupByRaw('LOWER(TRIM(dealers.location))')
+            ->get();
+
+        foreach ($visitCounts as $visit) {
+
+            $location = strtolower(trim($visit->location));
+
+            if (isset($locationRouteMap[$location])) {
+
+                $routeName = $locationRouteMap[$location];
+
+                $routeCounts[$routeName]['visits'] += (int) $visit->total;
+            }
+        }
+
+        return response()->json([
+            'labels' => $routeNames,
+            'lead_counts' => array_column($routeCounts, 'leads'),
+            'visit_counts' => array_column($routeCounts, 'visits')
+        ]);
+    }
+
     public function salesorders()
     {     
         
@@ -514,7 +663,7 @@ class OperationsController extends Controller
                     ELSE created_at
                 END DESC
             ")
-            ->where('created_at', '>=', now()->subDays(30)->startOfDay())
+            //->where('created_at', '>=', now()->subDays(30)->startOfDay())
             // ->orderByRaw('FIELD(order_approved, 2,1)')
             ->orderBy('vehicle_status');
 
@@ -1493,6 +1642,7 @@ class OperationsController extends Controller
                             'Payment Type',
                             'Billing Date',
                             'Quantity',
+                            'Section Wise',
                             'Amount',
                             'Status',
                         ];
@@ -1580,15 +1730,70 @@ class OperationsController extends Controller
                 $employee = $order->createdBy;
                 $isDealerOrder = $order->dealer_flag_order == '1';
 
-                /* SAME QUANTITY LOGIC AS LIST */
+                // /* SAME QUANTITY LOGIC AS LIST */
+                // $totalQuantity = 0;
+                // foreach ($order->orderItems as $item) {
+                //     if (is_array($item->product_details)) {
+                //         foreach ($item->product_details as $detail) {
+                //             $totalQuantity += (float) ($detail['quantity'] ?? 0);
+                //         }
+                //     }
+                // }
                 $totalQuantity = 0;
-                foreach ($order->orderItems as $item) {
-                    if (is_array($item->product_details)) {
-                        foreach ($item->product_details as $detail) {
-                            $totalQuantity += (float) ($detail['quantity'] ?? 0);
-                        }
-                    }
+$sectionWise = [];
+
+foreach ($order->orderItems as $item) {
+
+    if (!is_array($item->product_details)) {
+        continue;
+    }
+
+    foreach ($item->product_details as $detail) {
+
+        $quantity = (float) ($detail['quantity'] ?? 0);
+
+        if ($item->product_id == 1 || $item->product_id == 4 ) {
+
+            // Product ID 1: Use type_name and quantity directly
+            $totalQuantity += $quantity;
+
+            $typeName = $detail['type_name'] ?? 'Unknown';
+
+            $sectionWise[] = $typeName . ' : ' .
+                number_format($quantity, 3, '.', '');
+
+        } elseif (in_array($item->product_id, [2, 3])) {
+
+            // Product ID 2 or 3: Quantity * products_details.weight
+            $productTypeId = $detail['product_type_id'] ?? null;
+
+            if ($productTypeId) {
+
+                $productDetail = \DB::table('products_details')
+                    ->where('id', $productTypeId)
+                    ->first();
+
+                if ($productDetail) {
+
+                    $weight = (float) $productDetail->weight;
+
+                    $calculatedQuantity = $quantity * $weight;
+
+                    $totalQuantity += $calculatedQuantity;
+
+                    $typeName = $detail['type_name']
+                        ?? $productDetail->name
+                        ?? 'Unknown';
+                    $pieces = $detail['pieces'] ?? '0';
+
+                    $sectionWise[] = $typeName . ' : ' .$pieces;
                 }
+            }
+        }
+    }
+}
+
+$sectionWiseText = implode(', ', $sectionWise);
 
                 return [
                     'Date' => $order->created_at->format('d/m/Y'),
@@ -1618,7 +1823,10 @@ class OperationsController extends Controller
                     'Order Type'         => $order->orderType->name ?? '-',
                     'Payment Type'         => $order->paymentTerm->name ?? '-',///$order->order_payment_terms ?? '-',
                     'Billing Date'         => $order->billing_date ?? '-',
-                    'Quantity' => number_format($totalQuantity, 2, '.', ''),
+                    // 'Quantity' => number_format($totalQuantity, 2, '.', ''),
+                    // 'Section Wise' => number_format($totalQuantity, 2, '.', ''),
+                    'Quantity' => number_format($totalQuantity, 3, '.', ''),
+                    'Section Wise' => $sectionWiseText,
                     'Amount'   => number_format($order->total_amount, 2),
 
                     'Status' => match ($order->order_approved) {
@@ -1662,6 +1870,7 @@ class OperationsController extends Controller
                         'Payment Type',
 			            'Billing Date',
     			        'Quantity',
+    			        'Section Wise',
                         'Amount',
                         'Status',
                     ];

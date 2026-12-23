@@ -61,7 +61,12 @@ class StockController extends Controller
                     'longitude'     => $nearestWarehouse->longitude,
                     'distance_km'   => round($nearestWarehouse->distance, 2),
                 ],
-                'stocks' => $stockItems->map(function ($stock) {
+                'stocks' => $stockItems
+                 ->sortByDesc(function ($stock) {
+                    return (float) $stock->quantity;
+                })
+                ->values()
+                ->map(function ($stock) {
                     $stockQuantity = (float) $stock->quantity;
         
                     $availabilityStatus = 'Out of Stock';

@@ -437,11 +437,22 @@
     </div>
 
     {{-- ================= Dealer chart ================= --}}
-    <div class="ed-bottom">
+    {{-- <div class="ed-bottom">
+       
+    </div> --}}
+    <div class="ed-charts">
         <section class="ed-panel">
             <h2 class="ed-panel-title">Dealer Sales by Executive</h2>
             <div class="ed-dealer-box"><canvas id="dealerSalesChart"></canvas></div>
         </section>
+    
+        <section class="ed-panel">
+            <h2 class="ed-panel-title">Route Overview</h2>
+            <div class="ed-dealer-box"><canvas id="routeOverviewChart"></canvas></div>
+            
+        </section>
+        
+       
     </div>
 
 </div>
@@ -450,10 +461,93 @@
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
+let routeOverviewChart = null;
+
+function loadRouteOverview(dealer_id, from_date, to_date) {
+
+    $.ajax({
+        url: "{{ route('route.overview.data') }}",
+        type: "GET",
+        data: {
+            dealer_id: dealer_id,
+            from_date: from_date,
+            to_date: to_date
+        },
+
+        success: function(response) {
+
+            const ctx = document.getElementById('routeOverviewChart');
+
+            if (routeOverviewChart) {
+                routeOverviewChart.data.labels = response.labels;
+                routeOverviewChart.data.datasets[0].data = response.lead_counts;
+                routeOverviewChart.data.datasets[1].data = response.visit_counts;
+                routeOverviewChart.update();
+                return;
+            }
+
+            routeOverviewChart = new Chart(ctx, {
+                type: 'bar',
+
+                data: {
+                    labels: response.labels,
+
+                    datasets: [
+                        {
+                            label: 'Leads',
+                            data: response.lead_counts,
+                            backgroundColor: '#153d82',
+                            borderRadius: 5,
+                            barPercentage: 0.55
+                        },
+                        {
+                            label: 'Dealer Visits',
+                            data: response.visit_counts,
+                            backgroundColor: '#28a745',
+                            borderRadius: 5,
+                            barPercentage: 0.55
+                        }
+                    ]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        },
+
+        error: function(xhr) {
+            console.log(xhr.responseText);
+        }
+    });
+}
+
+
 const donutCharts = {};
 let currentMonthGauge = null;
 let executiveChartInstance = null;
-// let dealerSalesChart = null;
 function donutChart(id, segments) {
 
     const canvas = document.getElementById(id);
@@ -744,50 +838,7 @@ function loadDealerSalesChart(dealer) {
         return i % 2 === 0 ? '#b03433' : '#0b2d7a';
     });
 
-    // new Chart(document.getElementById('dealerSalesChart'), {
-    //     type: 'bar',
-    //     data: {
-    //         labels: dealer.labels,
-    //         datasets: [{
-    //             label: 'Selling Quantity (TON)',
-    //             data: dealer.values,
-    //             backgroundColor: dealerColors,
-    //             borderWidth: 0,
-    //             borderRadius: 2,
-    //             barPercentage: 0.66,
-    //             categoryPercentage: 0.8
-    //         }]
-    //     },
-    //     options: Object.assign({}, baseOptions, {
-    //         layout: { padding: { top: 12, right: 4, bottom: 0, left: 0 } },
-    //         plugins: {
-    //             legend: { display: false },
-    //             valueLabels: {
-    //                 display: true,
-    //                 position: 'inside',
-    //                 size: 7,
-    //                 weight: 600,
-    //                 color: '#ffffff',
-    //                 offset: 9,
-    //                 formatter: function (v) { return v + ' Ton'; }
-    //             }
-    //         },
-    //         scales: {
-    //             x: {
-    //                 grid: { display: false, drawBorder: false },
-    //                 border: { display: false },
-    //                 ticks: { font: { size: 9 }, color: '#3a3a3a', maxRotation: 0, minRotation: 0, autoSkip: false }
-    //             },
-    //             y: {
-    //                 beginAtZero: true,
-    //                 max: 600,
-    //                 ticks: { stepSize: 150, font: { size: 9 }, color: '#5a5a5a', padding: 6 },
-    //                 grid: { color: '#e6e6e6', drawBorder: false, drawTicks: false },
-    //                 border: { display: false }
-    //             }
-    //         }
-    //     })
-    // });
+    
 })();
 
 
@@ -966,6 +1017,7 @@ $(document).ready(function () {
                 }
                 loadDealerSalesChart(response.dealerChart);
                 loadExecutiveChart(response.executiveChart);
+                
             },
 
             error: function (xhr) {
@@ -1012,6 +1064,17 @@ $(document).ready(function () {
 
     loadEmployees();
 
+    $("#employeeName").on("change", function () {
+
+        var dealer_id = $(this).val();
+        var from_date = $('#fromDate').val();
+        var to_date = $('#toDate').val();
+
+        if (dealer_id && from_date && to_date) {
+            loadRouteOverview(dealer_id, from_date, to_date);
+        }
+
+    });
 });
 
 </script>

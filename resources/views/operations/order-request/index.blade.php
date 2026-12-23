@@ -2,6 +2,42 @@
 
 @section('content')
 <style>
+    /* DataTable AJAX Loader */
+    #ordersTable_wrapper {
+        position: relative;
+    }
+
+    #ordersTable_processing {
+        position: absolute !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%);
+        width: 220px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.95);
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        z-index: 100;
+        color: #333;
+        font-weight: 600;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .ajax-loader-spinner {
+        width: 35px;
+        height: 35px;
+        border: 4px solid #ddd;
+        border-top: 4px solid #0d6efd;
+        border-radius: 50%;
+        animation: ajaxSpin 0.8s linear infinite;
+        margin: 0 auto 10px;
+    }
+
+    @keyframes ajaxSpin {
+        100% {
+            transform: rotate(360deg);
+        }
+    }
     .status-dot {
         display: inline-block;
         width: 10px;
@@ -154,6 +190,12 @@ $('#vehicleStatusFilter')
        var table =  $('#ordersTable').DataTable({
             processing: true,
             serverSide: true,
+            language: {
+                processing: `
+                    <div class="ajax-loader-spinner"></div>
+                    <div>Please wait, loading data...</div>
+                `
+            },
             ajax: {
             url: "{{ route('operations.orders.list') }}",
             data: function (d) {
@@ -207,7 +249,7 @@ $('#vehicleStatusFilter')
                 console.log("Error in DataTables:", xhr, error, code);
             }
         });
-	$('#statusFilter, #fromdate, #todate, #vehicleStatusFilter').on('change', function () {
+	$('#statusFilter, #todate, #vehicleStatusFilter').on('change', function () {
             table.ajax.reload();
         });
     });
@@ -274,7 +316,7 @@ $('#vehicleStatusFilter')
                             } else {
                                 $('#view_due_in_days').text('-');
                             }
-$('#view_credit_days').text(response.order.credit_days);
+                        $('#view_credit_days').text(response.order.credit_days);
                             $('#credit_details_row').show();
                         } else {
                             $('#credit_details_row').hide();
@@ -406,13 +448,13 @@ $('#exportFiltered').on('click', function () {
         const status = $('#statusFilter').val();
         const from_date = $('#fromdate').val();
         const to_date = $('#todate').val();
-const vehicle_status = $('#vehicleStatusFilter').val();
+        const vehicle_status = $('#vehicleStatusFilter').val();
         let url = "{{ route('operations.orders.exportAllOrder') }}?";
         
         if (status) url += 'status=' + encodeURIComponent(status) + '&';
         if (from_date) url += 'from_date=' + from_date + '&';
         if (to_date) url += 'to_date=' + to_date + '&';
-if (vehicle_status) url += 'vehicle_status=' + encodeURIComponent(vehicle_status) + '&';
+    if (vehicle_status) url += 'vehicle_status=' + encodeURIComponent(vehicle_status) + '&';
         window.open(url, '_blank');
     });    
    $(document).on('click', '.view-attachment-btn', function () {
