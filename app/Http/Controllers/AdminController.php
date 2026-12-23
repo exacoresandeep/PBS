@@ -91,10 +91,12 @@ class AdminController extends Controller
             ? $request->toDate
             : now()->toDateString();
         
-        $uniqueLeadCount = Lead::whereBetween('created_at', [
-                $fromDate . ' 00:00:00',
-                $toDate . ' 23:59:59'
-            ])
+        $uniqueLeadCount = Lead::whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
+            // whereBetween('created_at', [
+            //     $fromDate . ' 00:00:00',
+            //     $toDate . ' 23:59:59'
+            // ])
             ->whereIn('created_by', $employeeIds)
             ->where(function ($q) {
                 $q->where('status', '!=', 'Follow Up')
@@ -107,30 +109,38 @@ class AdminController extends Controller
             ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
-        $wonLeadCount = Lead::whereBetween('created_at', [
-                $fromDate . ' 00:00:00',
-                $toDate . ' 23:59:59'
-            ])
+        $wonLeadCount = Lead::
+            // whereBetween('created_at', [
+            //     $fromDate . ' 00:00:00',
+            //     $toDate . ' 23:59:59'
+            // ])
+            whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
             ->selectRaw('phone, MAX(total_quantity) as total_quantity')
             ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
-        $lostLeadCount = Lead::whereBetween('created_at', [
-                $fromDate . ' 00:00:00',
-                $toDate . ' 23:59:59'
-            ])
+        $lostLeadCount = Lead::whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
+            // whereBetween('created_at', [
+            //     $fromDate . ' 00:00:00',
+            //     $toDate . ' 23:59:59'
+            // ])
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Lost')
             ->selectRaw('phone, MAX(total_quantity) as total_quantity')
             ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
-        $uniqueInfluencerCount = InfluencerVisit::whereBetween('created_at', [
-                $fromDate . ' 00:00:00',
-                $toDate . ' 23:59:59'
-            ])
+        $uniqueInfluencerCount = InfluencerVisit::
+        whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
+            // whereBetween('created_at', [
+            //     $fromDate . ' 00:00:00',
+            //     $toDate . ' 23:59:59'
+            // ])
             ->whereIn('created_by', $employeeIds)
             ->where(function ($q) {
                 $q->where('status', '!=', 'Follow Up')
@@ -144,20 +154,25 @@ class AdminController extends Controller
             ->get()
             ->sum('total_deal_volume');
         
-        $wonInfluencerCount = InfluencerVisit::whereBetween('created_at', [
-                $fromDate . ' 00:00:00',
-                $toDate . ' 23:59:59'
-            ])
+        $wonInfluencerCount = InfluencerVisit::whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
+            // whereBetween('created_at', [
+            //     $fromDate . ' 00:00:00',
+            //     $toDate . ' 23:59:59'
+            // ])
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
             ->selectRaw('phone, MAX(won_volume) as won_volume')
             ->groupBy('phone')
             ->get()
             ->sum('won_volume');
-        $lostInfluencerCount = InfluencerVisit::whereBetween('created_at', [
-                $fromDate . ' 00:00:00',
-                $toDate . ' 23:59:59'
-            ])
+        $lostInfluencerCount = InfluencerVisit::
+        whereDate('created_at', '>=', $fromDate)
+            ->whereDate('created_at', '<=', $toDate)
+            // whereBetween('created_at', [
+            //     $fromDate . ' 00:00:00',
+            //     $toDate . ' 23:59:59'
+            // ])
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Lost')
             ->selectRaw('phone, MAX(lost_volume) as lost_volume')
