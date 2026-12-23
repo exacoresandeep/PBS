@@ -15,6 +15,7 @@ class StockController extends Controller
 {
     public function stockList(Request $request)
     {
+        dd("its working");
         $request->validate([
             'latitude'  => 'required|numeric',
             'longitude' => 'required|numeric',
