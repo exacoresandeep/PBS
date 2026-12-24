@@ -1281,7 +1281,7 @@ class RouteController extends Controller
                     'type'        => 'dealer',
                     'title'       => 'Dealer Visit',
                     'description' => $visit->dealer->dealer_name ?? 'Dealer Visit',
-                    'time'        => Carbon::parse($visit->created_at)->format('h:i A'),
+                    'time'        => Carbon::parse($visit->created_at)->timezone('Asia/Kolkata')->format('h:i A'),
                 ];
             }
 
