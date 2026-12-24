@@ -83,40 +83,40 @@ class AccountsController extends Controller
     		->whereHas('orderItems', function ($q) use ($productID) {
                 $q->where('product_id', $productID);
             })
-            ->where(function ($query) use ($dueDealerIds)  {
-                $query->where(function ($subQuery) use ($dueDealerIds)  {
-                    $subQuery->where('dealer_flag_order', '1')
-			     ->whereNotIn('status', ['Pending', 'Rejected'])
-		     	->where(function ($q) use ($dueDealerIds) {
-                            $q->whereNotIn('orders.dealer_id', $dueDealerIds)
-                            ->orWhere(function ($inner) use ($dueDealerIds) {
-                                $inner->whereIn('orders.dealer_id', $dueDealerIds)
-                                        ->where('status', 'Accepted');
-                            });
-                        })
-                        ->where(function ($approvalQuery) {
-                            $approvalQuery->where('send_for_approval', '0')
-                                        ->orWhere('send_for_approval', '1');
-                        });
-                })
-                ->orWhere(function ($subQuery) use ($dueDealerIds) {
-                    $subQuery->whereHas('createdBy', function ($employeeQuery) {
-                        $employeeQuery->whereIn('employee_type_id', [2, 3, 4, 5,7]);
-		    })
-			     ->where(function ($q) use ($dueDealerIds) {
-                            $q->whereNotIn('orders.dealer_id', $dueDealerIds)
-                            ->orWhere(function ($inner) use ($dueDealerIds) {
-                                $inner->whereIn('orders.dealer_id', $dueDealerIds)
-                                        ->where('status', 'Accepted');
-                            });
-                        })
-                    ->where('dealer_flag_order', '!=', '1')
-                    ->where(function ($sourceQuery) {
-                        $sourceQuery->whereNull('source')
-                                    ->orWhereNotIn('source', ['lead_won', 'influencer_won']);
-                    });
-                });
-            })
+            // ->where(function ($query) use ($dueDealerIds)  {
+            //     $query->where(function ($subQuery) use ($dueDealerIds)  {
+            //         $subQuery->where('dealer_flag_order', '1')
+			//      ->whereNotIn('status', ['Pending', 'Rejected'])
+		    //  	->where(function ($q) use ($dueDealerIds) {
+            //                 $q->whereNotIn('orders.dealer_id', $dueDealerIds)
+            //                 ->orWhere(function ($inner) use ($dueDealerIds) {
+            //                     $inner->whereIn('orders.dealer_id', $dueDealerIds)
+            //                             ->where('status', 'Accepted');
+            //                 });
+            //             })
+            //             ->where(function ($approvalQuery) {
+            //                 $approvalQuery->where('send_for_approval', '0')
+            //                             ->orWhere('send_for_approval', '1');
+            //             });
+            //     })
+            //     ->orWhere(function ($subQuery) use ($dueDealerIds) {
+            //         $subQuery->whereHas('createdBy', function ($employeeQuery) {
+            //             $employeeQuery->whereIn('employee_type_id', [2, 3, 4, 5,7]);
+		    // })
+			//      ->where(function ($q) use ($dueDealerIds) {
+            //                 $q->whereNotIn('orders.dealer_id', $dueDealerIds)
+            //                 ->orWhere(function ($inner) use ($dueDealerIds) {
+            //                     $inner->whereIn('orders.dealer_id', $dueDealerIds)
+            //                             ->where('status', 'Accepted');
+            //                 });
+            //             })
+            //         ->where('dealer_flag_order', '!=', '1')
+            //         ->where(function ($sourceQuery) {
+            //             $sourceQuery->whereNull('source')
+            //                         ->orWhereNotIn('source', ['lead_won', 'influencer_won']);
+            //         });
+            //     });
+            // })
             ->orderByRaw("
                 CASE
                     WHEN order_approved = '1' THEN accepted_time
@@ -134,12 +134,7 @@ class AccountsController extends Controller
                 $query->whereNull('order_approved')->orWhereNotIn('order_approved', ['1', '2']);
             });
         }
-        if($ordertype==="Secondary"){
-            $orders->where(function ($query) {
-                $query->whereNull('order_approved');
-            });
-
-        }        
+              
 
         return DataTables::of($orders)
             ->filter(function ($query) use ($request) {
