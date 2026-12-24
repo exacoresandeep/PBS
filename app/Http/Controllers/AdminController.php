@@ -108,9 +108,9 @@ class AdminController extends Controller
             ->get()
             ->sum('total_quantity');
         $wonLeadCount = Lead::whereBetween('created_at', [
-        Carbon::parse($fromDate)->startOfDay(),
-        Carbon::parse($toDate)->endOfDay()
-    ])
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
             ->selectRaw('phone, MAX(total_quantity) as total_quantity')
@@ -118,9 +118,9 @@ class AdminController extends Controller
             ->get()
             ->sum('total_quantity');
         $lostLeadCount = Lead::whereBetween('created_at', [
-        Carbon::parse($fromDate)->startOfDay(),
-        Carbon::parse($toDate)->endOfDay()
-    ])
+                $fromDate . ' 00:00:00',
+                $toDate . ' 23:59:59'
+            ])
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Lost')
             ->selectRaw('phone, MAX(total_quantity) as total_quantity')
