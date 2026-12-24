@@ -59,7 +59,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-            url: "{{ route('accounts.orders.list') }}",
+            url: "{{ route('accounts.orders.salesorderList') }}",
             data: function (d) {
                 d.status = $('#statusFilter').val(); // Pass status to server
                 // d.ordertype = $('#ordertypeFilter').val(); // Pass status to server
@@ -270,7 +270,7 @@
     $('#exportFiltered').on('click', function () {
     const status = $('#statusFilter').val();
     const ordertype = $('#ordertypeFilter').val();
-        let url = "{{ route('accounts.orders.export') }}";
+        let url = "{{ route('accounts.orders.salesexport') }}";
         if (status) {
             url += '?status=' + encodeURIComponent(status);
         }

@@ -79,20 +79,20 @@ class AccountsController extends Controller
                 'createdBy.employeeType:id,type_name',
                 'sendForApprovalBy:id,name,employee_code'
             ])
-        ->whereDate('created_at', '>=', now()->subDays(30))
+            ->whereDate('created_at', '>=', now()->subDays(30))
     		->whereHas('orderItems', function ($q) use ($productID) {
                 $q->where('product_id', $productID);
             })
             ->where(function ($query) use ($dueDealerIds)  {
                 $query->where(function ($subQuery) use ($dueDealerIds)  {
                     $subQuery->where('dealer_flag_order', '1')
-			     ->whereNotIn('status', ['Pending', 'Rejected'])
-		     	->where(function ($q) use ($dueDealerIds) {
+                        ->whereNotIn('status', ['Pending', 'Rejected'])
+		     	        ->where(function ($q) use ($dueDealerIds) {
                             $q->whereNotIn('orders.dealer_id', $dueDealerIds)
-                            ->orWhere(function ($inner) use ($dueDealerIds) {
-                                $inner->whereIn('orders.dealer_id', $dueDealerIds)
+                                ->orWhere(function ($inner) use ($dueDealerIds) {
+                                    $inner->whereIn('orders.dealer_id', $dueDealerIds)
                                         ->where('status', 'Accepted');
-                            });
+                                });
                         })
                         ->where(function ($approvalQuery) {
                             $approvalQuery->where('send_for_approval', '0')
@@ -102,18 +102,18 @@ class AccountsController extends Controller
                 ->orWhere(function ($subQuery) use ($dueDealerIds) {
                     $subQuery->whereHas('createdBy', function ($employeeQuery) {
                         $employeeQuery->whereIn('employee_type_id', [2, 3, 4, 5,7]);
-		    })
-			     ->where(function ($q) use ($dueDealerIds) {
-                            $q->whereNotIn('orders.dealer_id', $dueDealerIds)
+		            })
+			        ->where(function ($q) use ($dueDealerIds) {
+                        $q->whereNotIn('orders.dealer_id', $dueDealerIds)
                             ->orWhere(function ($inner) use ($dueDealerIds) {
                                 $inner->whereIn('orders.dealer_id', $dueDealerIds)
-                                        ->where('status', 'Accepted');
+                                    ->where('status', 'Accepted');
                             });
-                        })
+                    })
                     ->where('dealer_flag_order', '!=', '1')
                     ->where(function ($sourceQuery) {
                         $sourceQuery->whereNull('source')
-                                    ->orWhereNotIn('source', ['lead_won', 'influencer_won']);
+                            ->orWhereNotIn('source', ['lead_won', 'influencer_won']);
                     });
                 });
             })
@@ -125,15 +125,15 @@ class AccountsController extends Controller
                 END DESC
             ");
 
-        if ($statusFilter === 'Approved') {
-            $orders->where('order_approved', '1');
-        } elseif ($statusFilter === 'Rejected') {
-            $orders->where('order_approved', '2');
-        } elseif ($statusFilter === 'Pending') {
-            $orders->where(function ($query) {
-                $query->whereNull('order_approved')->orWhereNotIn('order_approved', ['1', '2']);
-            });
-        }
+            if ($statusFilter === 'Approved') {
+                $orders->where('order_approved', '1');
+            } elseif ($statusFilter === 'Rejected') {
+                $orders->where('order_approved', '2');
+            } elseif ($statusFilter === 'Pending') {
+                $orders->where(function ($query) {
+                    $query->whereNull('order_approved')->orWhereNotIn('order_approved', ['1', '2']);
+                });
+            }
               
 
         return DataTables::of($orders)
@@ -267,6 +267,240 @@ class AccountsController extends Controller
             ->make(true);
     }
 
+     public function salesorderList(Request $request)
+    {
+        $productID = ProductHelper::getSelectedProductId();
+        $statusFilter = $request->get('status');       
+        // $ordertype = $request->get('ordertype');       
+
+        
+	    $dealerIdsWithDue = OutstandingNew::where('due_balance', '>', 0)
+                ->where('product_id', $productID)
+                ->pluck('dealer_id');
+
+        $dueDealerData = DB::table('outstanding_payments as op1')
+                    ->select('op1.dealer_id', DB::raw('MAX(op1.due_date) as due_date'))
+                    ->join('orders as o', 'o.id', '=', 'op1.order_id')
+                    ->where('o.product_id', $productID)
+                    ->whereIn('op1.dealer_id', $dealerIdsWithDue)
+                    ->whereNotNull('op1.due_date')
+                    ->where('op1.status', 'open')
+                    ->whereDate('op1.due_date', '<', Carbon::now()->subDays(25))
+                    ->groupBy('op1.dealer_id')//            ->distinct()
+                    ->get();
+        $dueDealerMap = $dueDealerData->keyBy('dealer_id'); // for due_date
+        $dueDealerIds = $dueDealerData->pluck('dealer_id'); // for filtering
+        $orders = Order::select([
+                'orders.id',
+                'orders.dealer_id',
+                'orders.created_by_dealer',
+                'orders.created_by',
+                'orders.dealer_flag_order',
+                'orders.send_for_approval',
+                'orders.send_for_approval_by',
+                'orders.created_at',
+                'orders.total_amount',
+                'orders.operation_remarks',
+                'orders.status'
+            ])
+            
+            ->with([
+                'orderItems:id,order_id,product_id',
+                'dealer:id,dealer_name,dealer_code',
+                'dealers:id,dealer_name,dealer_code',
+                'createdBy:id,name,employee_code,employee_type_id',
+                'createdBy.employeeType:id,type_name',
+                'sendForApprovalBy:id,name,employee_code'
+            ])
+            ->whereDate('created_at', '>=', now()->subDays(30))
+    		->whereHas('orderItems', function ($q) use ($productID) {
+                $q->where('product_id', $productID);
+            })
+            ->where(function ($query) use ($dueDealerIds)  {
+                $query->where(function ($subQuery) use ($dueDealerIds)  {
+                    $subQuery->where('dealer_flag_order', '1')
+                        ->whereNotIn('status', ['Pending', 'Rejected'])
+		     	        ->where(function ($q) use ($dueDealerIds) {
+                            $q->whereNotIn('orders.dealer_id', $dueDealerIds)
+                                ->orWhere(function ($inner) use ($dueDealerIds) {
+                                    $inner->whereIn('orders.dealer_id', $dueDealerIds)
+                                        ->where('status', 'Accepted');
+                                });
+                        })
+                        ->where(function ($approvalQuery) {
+                            $approvalQuery->where('send_for_approval', '0')
+                                        ->orWhere('send_for_approval', '1');
+                        });
+                })
+                ->orWhere(function ($subQuery) use ($dueDealerIds) {
+                    $subQuery->whereHas('createdBy', function ($employeeQuery) {
+                        $employeeQuery->whereIn('employee_type_id', [2, 3, 4, 5,7]);
+		            })
+			        ->where(function ($q) use ($dueDealerIds) {
+                        $q->whereNotIn('orders.dealer_id', $dueDealerIds)
+                            ->orWhere(function ($inner) use ($dueDealerIds) {
+                                $inner->
+                                //whereIn('orders.dealer_id', $dueDealerIds)
+                                    //->
+                                    where('status', 'Accepted');
+                            });
+                    })
+                    ->where('dealer_flag_order', '!=', '1');
+                    // ->where(function ($sourceQuery) {
+                    //     $sourceQuery->whereNull('source')
+                    //         ->orWhereNotIn('source', ['lead_won', 'influencer_won']);
+                    // });
+                });
+            })
+            ->orderByRaw("
+                CASE
+                    WHEN order_approved = '1' THEN accepted_time
+                    WHEN order_approved = '2' THEN rejected_time
+                    ELSE created_at
+                END DESC
+            ");
+
+            if ($statusFilter === 'Approved') {
+                $orders->where('order_approved', '1');
+            } elseif ($statusFilter === 'Rejected') {
+                $orders->where('order_approved', '2');
+            } elseif ($statusFilter === 'Pending') {
+                $orders->where(function ($query) {
+                    $query->whereNull('order_approved')->orWhereNotIn('order_approved', ['1', '2']);
+                });
+            }
+              
+
+        return DataTables::of($orders)
+            ->filter(function ($query) use ($request) {
+                if ($search = $request->get('search')['value'] ?? false) {
+
+                    $query->where(function ($q) use ($search) {
+                        $q->where('orders.id', 'LIKE', "%{$search}%")
+                        ->orWhere('orders.total_amount', 'LIKE', "%{$search}%")
+                        ->orWhere('orders.created_at', 'LIKE', "%{$search}%")
+                        ->orWhereHas('dealer', function ($d) use ($search) {
+                            $d->where('dealer_name', 'LIKE', "%{$search}%")
+                                ->orWhere('dealer_code', 'LIKE', "%{$search}%");
+                        })
+                        ->orWhereHas('dealers', function ($d) use ($search) {
+                            $d->where('dealer_name', 'LIKE', "%{$search}%")
+                                ->orWhere('dealer_code', 'LIKE', "%{$search}%");
+                        })
+                        ->orWhereHas('createdBy', function ($u) use ($search) {
+                            $u->where('name', 'LIKE', "%{$search}%")
+                                ->orWhere('employee_code', 'LIKE', "%{$search}%");
+                        });
+                    });
+                }
+            })
+            ->addIndexColumn()
+            ->addColumn('date', function ($order) {
+                if ($order->order_approved == 1 && $order->accepted_time) {
+                    return $order->accepted_time->format('d/m/Y h:i A');
+                } elseif ($order->order_approved == 2 && $order->rejected_time) {
+                    return $order->rejected_time->format('d/m/Y h:i A');
+                } else {
+                    return $order->created_at->format('d/m/Y h:i A');
+                }
+            })
+            ->addColumn('order_id', fn($order) => 'OD00' . $order->id)
+            ->addColumn('dealer_name', fn($order) =>
+                $order->created_by_dealer ? ($order->dealers?->dealer_name ?? 'N/A') : ($order->dealer?->dealer_name ?? 'N/A')
+            )
+            ->addColumn('dealer_code', fn($order) =>
+                $order->created_by_dealer ? ($order->dealers?->dealer_code ?? 'N/A') : ($order->dealer?->dealer_code ?? 'N/A')
+            )
+            ->addColumn('employee_type', function ($order) {
+                if ($order->dealer_flag_order == "1") {
+                    if ($order->send_for_approval == "0") return 'Area Sales Officer';
+                    if ($order->send_for_approval == "1" && !empty($order->send_for_approval_by)) return 'Sales Manager';
+                    return 'N/A';
+                }
+                return $order->createdBy?->employeeType?->type_name ?? 'N/A';
+            })
+            ->addColumn('employee_name_code', function ($order) {
+                if ($order->dealer_flag_order == '1') {
+                    if ($order->send_for_approval == 1 && $order->sendForApprovalBy) {
+                        return 'Dhanesh Kamath - PS007';
+                    }
+
+                    if ($order->send_for_approval == 0 && $order->dealers) {
+                        $dealerId = $order->dealers->id;
+
+                        $assignment = \App\Models\DealerRouteAssignment::where('dealer_id', $dealerId)
+                            ->where('employee_type_id', 2) // ASO
+                            ->with('employee')
+                            ->first();
+
+                        if ($assignment && $assignment->employee) {
+                            return $assignment->employee->name . ' - ' . $assignment->employee->employee_code;
+                        }
+                    }
+
+                    return $order->dealer?->dealer_name ?? '-';
+                }
+
+                if ($order->createdBy) {
+                    return $order->createdBy->name . ' - ' . $order->createdBy->employee_code;
+                }
+
+                return 'N/A';
+            })
+            ->addColumn('amount', fn($order) => (float) ($order->total_amount))
+            ->addColumn('status', function ($order) {
+       switch ($order->status) {
+
+            case 'Pending':
+                return '<span class="badge bg-warning">Pending</span>';
+
+            case 'Accepted':
+                return '<span class="badge bg-primary">Accepted</span>';
+
+            case 'Approved':
+                return '<span class="badge bg-success">Approved</span>';
+
+            case 'Rejected':
+                return '<span class="badge bg-danger">Rejected</span>';
+
+            case 'Dispatched':
+                return '<span class="badge bg-info">Dispatched</span>';
+
+            case 'In Transit':
+                return '<span class="badge bg-secondary">In Transit</span>';
+
+            case 'Delivered':
+                return '<span class="badge bg-success">Delivered</span>';
+
+            case 'Accounts Approved':
+                return '<span class="badge bg-success">Accounts Approved</span>';
+
+            case 'Accounts Rejected':
+                return '<span class="badge bg-danger">Accounts Rejected</span>';
+
+            default:
+                return '<span class="badge bg-dark">Unknown</span>';
+        }
+            })
+            ->addColumn('operation_remarks', function ($order) {
+                    if (!empty($order->operation_remarks)) {
+                        $words = explode(' ', $order->operation_remarks);
+                        if (count($words) > 6) {
+                            return implode(' ', array_slice($words, 0, 6)) . '...';
+                        }
+                        return $order->operation_remarks;
+                    }
+                    return "NA";
+                })
+            ->addColumn('action', fn($order) =>
+                '<button class="btn btn-info btn-sm view-order" data-id="' . $order->id . '" title="View">
+                    <i class="fa fa-eye"></i>
+                </button>'
+            )
+
+            ->rawColumns(['status', 'action'])
+            ->make(true);
+    }
 
     public function approveOrder(Request $request, $id, FirebasePushService $fcm)
     {
@@ -1223,6 +1457,100 @@ class AccountsController extends Controller
                     ->where(function ($sourceQuery) {
                         $sourceQuery->whereNull('source')->orWhere('source', '!=', 'lead_won');
                     });
+                });
+            });
+
+        if ($statusFilter === 'Approved') {
+            $orders->where('order_approved', '1');
+        } elseif ($statusFilter === 'Rejected') {
+            $orders->where('order_approved', '2');
+        } elseif ($statusFilter === 'Pending') {
+            $orders->where(function ($query) {
+                $query->whereNull('order_approved')->orWhereNotIn('order_approved', ['1', '2']);
+            });
+        }
+
+        $data = $orders->latest()->get()->map(function ($order) {
+            return [
+                'Date' => $order->created_at->format('d/m/Y'),
+                'Order ID' => 'OD00' . $order->id,
+                'Order Type' => $order->orderType?->name ?? 'N/A',
+                
+                'Dealer Name' => $order->created_by_dealer ? $order->dealers?->dealer_name : $order->dealer?->dealer_name,
+                'Dealer Code' => $order->created_by_dealer ? $order->dealers?->dealer_code : $order->dealer?->dealer_code,
+                'Address' => $order->created_by_dealer ? $order->dealers?->address : $order->dealer?->address,
+
+                'Employee Type' => $order->dealer_flag_order == 1 ? '-' : ($order->createdBy?->employeeType?->type_name ?? 'N/A'),
+                'Employee Name - Code' => $order->dealer_flag_order == 1
+                    ? ($order->dealer?->dealer_name ?? '-')
+                    : ($order->createdBy->name ?? '-') . ' - ' . ($order->createdBy->employee_code ?? '-'),
+                'Amount' => number_format($order->total_amount, 2),
+                'Payment Type' => $order->paymentTerm?->name ?? 'N/A', 
+                'Billing Date' => $order->billing_date ?? 'N/A', 
+                'Scheme' => $order->scheme ?? 'N/A', 
+                'Status' => match ($order->order_approved) {
+                    '1' => 'Approved',
+                    '2' => 'Rejected',
+                    default => 'Pending',
+                
+                },
+            ];
+        });
+
+        return Excel::download(new class($data) implements \Maatwebsite\Excel\Concerns\FromCollection, \Maatwebsite\Excel\Concerns\WithHeadings {
+            protected $data;
+
+            public function __construct($data)
+            {
+                $this->data = $data;
+            }
+
+            public function collection()
+            {
+                return collect($this->data);
+            }
+
+            public function headings(): array
+            {
+                return [
+                    'Date',
+                    'Order ID',
+                    'Order Type',
+                    'Dealer Name',
+                    'Dealer Code',
+                    'Address',
+                    'Employee Type',
+                    'Employee Name - Code',
+                    'Amount',
+                    'Payment Type', 
+                    'Billing Date',
+                    'Scheme',   
+                    'Status',
+                ];
+            }
+        }, 'orders.xlsx');
+    }
+    public function salesexport(Request $request)
+    {
+        $statusFilter = $request->get('status');
+
+        $orders = Order::with(['dealer', 'dealers', 'createdBy.employeeType'])
+            ->where(function ($query) {
+                $query->where(function ($subQuery) {
+                    $subQuery->where('dealer_flag_order', '1')
+                        ->where('status', 'Accepted')
+                        ->where(function ($approvalQuery) {
+                            $approvalQuery->where('send_for_approval', '0')
+                                        ->orWhere('send_for_approval', '1');
+                        });
+                })
+                ->orWhere(function ($subQuery) {
+                    $subQuery->whereHas('createdBy', function ($employeeQuery) {
+                        $employeeQuery->whereIn('employee_type_id', [2, 3, 4, 5]);
+                    })->where('dealer_flag_order', '!=', '1');
+                    // ->where(function ($sourceQuery) {
+                    //     $sourceQuery->whereNull('source')->orWhere('source', '!=', 'lead_won');
+                    // });
                 });
             });
 
