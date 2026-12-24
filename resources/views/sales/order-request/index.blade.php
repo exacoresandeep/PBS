@@ -17,6 +17,13 @@
                	 <option value="Rejected">Rejected</option>
             	</select>
     		</div>
+            <div class="me-2">
+            	<label for="ordertypeFilter" class="form-label">Order Type:</label>
+            	<select id="ordertypeFilter" class="form-select" style="width: 200px;">
+                	 <option value="Primary">Primary Order</option>
+                	 <option value="Secondary">Secondary Order</option>
+            	</select>
+    		</div>
             <div>
                 <button id="exportFiltered" class="btn btn-primary">Export</button>
             </div>
@@ -55,6 +62,7 @@
             url: "{{ route('accounts.orders.list') }}",
             data: function (d) {
                 d.status = $('#statusFilter').val(); // Pass status to server
+                d.ordertype = $('#ordertypeFilter').val(); // Pass status to server
             }
         	},
             columns: [
@@ -73,7 +81,7 @@
                 console.log("Error in DataTables:", xhr, error, code);
             }
         });
-        $('#statusFilter').on('change', function () {
+        $('#statusFilter,#ordertypeFilter').on('change', function () {
             table.ajax.reload();
    	    });
     });
@@ -261,9 +269,16 @@
    
     $('#exportFiltered').on('click', function () {
     const status = $('#statusFilter').val();
+    const ordertype = $('#ordertypeFilter').val();
         let url = "{{ route('accounts.orders.export') }}";
         if (status) {
             url += '?status=' + encodeURIComponent(status);
+        }
+        if (ordertype) {
+            url += '?ordertype=' + encodeURIComponent(ordertype);
+        }
+        if (status && ordertype){
+             url += '?status=' + encodeURIComponent(status)+'&ordertype=' + encodeURIComponent(ordertype);
         }
         window.open(url, '_blank');
     });

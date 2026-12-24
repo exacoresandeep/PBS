@@ -38,6 +38,7 @@ class AccountsController extends Controller
     {
         $productID = ProductHelper::getSelectedProductId();
         $statusFilter = $request->get('status');       
+        $ordertype = $request->get('ordertype');       
 
         
 	    $dealerIdsWithDue = OutstandingNew::where('due_balance', '>', 0)
@@ -45,7 +46,7 @@ class AccountsController extends Controller
                 ->pluck('dealer_id');
 
         $dueDealerData = DB::table('outstanding_payments as op1')
-                     ->select('op1.dealer_id', DB::raw('MAX(op1.due_date) as due_date'))
+                    ->select('op1.dealer_id', DB::raw('MAX(op1.due_date) as due_date'))
                     ->join('orders as o', 'o.id', '=', 'op1.order_id')
                     ->where('o.product_id', $productID)
                     ->whereIn('op1.dealer_id', $dealerIdsWithDue)
@@ -132,7 +133,13 @@ class AccountsController extends Controller
             $orders->where(function ($query) {
                 $query->whereNull('order_approved')->orWhereNotIn('order_approved', ['1', '2']);
             });
-        }         
+        }
+        if($ordertype==="Secondary"){
+            $orders->where(function ($query) {
+                $query->whereNull('order_approved');
+            });
+
+        }        
 
         return DataTables::of($orders)
             ->filter(function ($query) use ($request) {
