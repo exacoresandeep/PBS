@@ -3844,6 +3844,7 @@ public function orderApprovalSearch(Request $request)
                 'target_scheme_discussion' => $validatedData['target_scheme_discussion'] ?? null,
                 'new_order' => $validatedData['new_order'] ?? null,
                 'created_by' => $employee->id,
+                'created_at' => now('Asia/Kolkata'),
                 'no_ace_attached' =>  $validatedData['no_ace_attached'] ?? null,
             ]);
 
