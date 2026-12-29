@@ -84,7 +84,7 @@ class AdminController extends Controller
         $influencerQuery = InfluencerVisit::whereIn('created_by', $employeeIds);
         $leadQuery = Lead::whereIn('created_by', $employeeIds)->whereIn('status', ['Opened', 'Follow Up']);
         $wonLeadQuery = Lead::whereIn('created_by', $employeeIds)->where('status', 'Won');
-        $openLeadQuery = Lead::whereIn('created_by', $employeeIds)->where('status', 'Opened');
+        $openLeadQuery = Lead::whereIn('created_by', $employeeIds)->whereIn('status', ['Opened', 'Follow Up']);
         $openInfluencerQuery = InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Opened');
         $fromDate = $request->fromDate;
         $toDate = !empty($request->toDate)
@@ -160,7 +160,7 @@ class AdminController extends Controller
         if ($request->filled('from_date')) {
             $influencerQuery->whereDate('created_at', '>=', $request->from_date);
             $leadQuery->whereDate('created_at', '>=', $request->from_date);
-            $openLeadQuery->whereDate('created_at', '>=', $request->from_date);
+             $openLeadQuery->whereDate('created_at', '>=', $request->from_date);
             $wonLeadQuery->whereDate('created_at', '>=', $request->from_date);
             $LeadLostCountQuery->whereDate('created_at', '>=', $request->from_date);
             $InfluencerWonCountQuery->whereDate('created_at', '>=', $request->from_date);
@@ -171,7 +171,7 @@ class AdminController extends Controller
         if ($request->filled('to_date')) {
             $influencerQuery->whereDate('created_at', '<=', $request->to_date);
             $leadQuery->whereDate('created_at', '<=', $request->to_date);
-            $openLeadQuery->whereDate('created_at', '<=', $request->to_date);
+             $openLeadQuery->whereDate('created_at', '<=', $request->to_date);
             $wonLeadQuery->whereDate('created_at', '<=', $request->to_date);
             $LeadLostCountQuery->whereDate('created_at', '<=', $request->to_date);
             $InfluencerWonCountQuery->whereDate('created_at', '<=', $request->to_date);
@@ -248,7 +248,8 @@ class AdminController extends Controller
         // Total influencer count
         $influencerCount = $influencerQuery->count();
         $openFollowupCount = $leadQuery->count();
-        $openLeadCount = $openLeadQuery->sum("total_quantity");
+        $openLeadCount = $openLeadQuery->sum('total_volume');
+
         $openInfluencerCount = $openInfluencerQuery->sum("total_deal_volume");
         $LeadWonCount = $wonLeadQuery->count();
 

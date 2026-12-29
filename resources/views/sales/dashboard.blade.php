@@ -342,7 +342,7 @@
 
                 <div class="ed-tiles">
                     <div class="ed-tile">
-                        <span class="ed-tile-label">Total Lead Opens</span>
+                        <span class="ed-tile-label">Total Lead Opens/ Follow Up</span>
                         <strong class="ed-tile-value" id="openLeadCount">0 Ton</strong>
                     </div>
 
