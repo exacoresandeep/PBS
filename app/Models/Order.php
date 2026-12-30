@@ -66,7 +66,9 @@ class Order extends Model
         'vehicle_status',
         'vehicle_remarks',
         'operation_remarks',
-        'trip_allocated'
+        'trip_allocated',
+        'latitude',
+        'longitude',
     ];
 
     protected $casts = [
