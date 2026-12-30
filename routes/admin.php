@@ -348,5 +348,8 @@ Route::middleware('api.maintenance')->group(function () {
         Route::get('/overview', [RouteController::class, 'overview'])->name('tracking.overview');
         Route::post('/overviewDetials', [RouteController::class, 'overviewDetials'])->name('tracking.overviewDetials');
     });
+    Route::get('/sales/export-won-influencer', 
+        [AdminController::class, 'exportWonInfluencer']
+    )->name('sales.exportWonInfluencer');
 
 });

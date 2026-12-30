@@ -67,7 +67,7 @@ protected $product_id;
             ->groupBy('created_by')
             ->pluck('count', 'created_by')
             ->toArray();
-return $this->employees->filter(function ($employee) {
+            return $this->employees->filter(function ($employee) {
             $employeeId = $employee->id;
             return ($this->achievedByEmployee[$employeeId] ?? 0) > 0;
         })->values();

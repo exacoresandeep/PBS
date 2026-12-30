@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\WonInfluencerVisitExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Employee;
@@ -122,7 +123,7 @@ class AdminController extends Controller
             ->get()
             ->sum('total_quantity');
         $uniqueInfluencerCount = InfluencerVisit::whereDate('created_at', '>=', $request->from_date)
-->whereDate('created_at', '<=', $request->to_date)
+            ->whereDate('created_at', '<=', $request->to_date)
             ->whereIn('created_by', $employeeIds)
             ->where(function ($q) {
                 $q->where('status', '!=', 'Follow Up')
@@ -137,7 +138,7 @@ class AdminController extends Controller
             ->sum('total_deal_volume');
         
         $wonInfluencerCount = InfluencerVisit::whereDate('created_at', '>=', $request->from_date)
-->whereDate('created_at', '<=', $request->to_date)
+            ->whereDate('created_at', '<=', $request->to_date)
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
             ->selectRaw('phone, MAX(won_volume) as won_volume')
@@ -145,7 +146,7 @@ class AdminController extends Controller
             ->get()
             ->sum('won_volume');
         $lostInfluencerCount = InfluencerVisit::whereDate('created_at', '>=', $request->from_date)
-->whereDate('created_at', '<=', $request->to_date)
+            ->whereDate('created_at', '<=', $request->to_date)
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Lost')
             ->selectRaw('phone, MAX(lost_volume) as lost_volume')
@@ -765,5 +766,45 @@ class AdminController extends Controller
     
     public function usersIndex(){
         return view('admin.users.user');
+    }
+    public function exportWonInfluencer(Request $request)
+    {
+        $request->validate([
+            'from_date' => 'required|date',
+            'to_date'   => 'required|date|after_or_equal:from_date',
+        ]);
+        $productId = ProductHelper::getSelectedProductId();
+        // 1. Get employees based on filters
+        $employeeQuery = Employee::whereRaw("JSON_CONTAINS(products, ?)", ['["' . $productId . '"]']);
+
+        // Region filter
+        if ($request->filled('region_id')) {
+            $employeeQuery->whereHas('district', function ($query) use ($request) {
+                $query->where('regions_id', $request->region_id);
+            });
+        }
+
+        // Executive / Employee Type filter
+        if ($request->filled('employee_type_id')) {
+            $employeeQuery->where('employee_type_id', $request->employee_type_id);
+        }
+
+        // Specific employee filter
+        if ($request->filled('employee_id')) {
+            $employeeQuery->where('id', $request->employee_id);
+        }
+
+        // Get employee IDs
+        $employeeIds = $employeeQuery->pluck('id');
+
+
+        return Excel::download(
+            new WonInfluencerVisitExport(
+                $request->from_date,
+                $request->to_date,
+                $employeeIds
+            ),
+            'Won_Influencer_Visits.xlsx'
+        );
     }
 }

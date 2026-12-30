@@ -375,8 +375,21 @@
                         <strong class="ed-tile-value" id="uniqueInfluencerCount">0 Ton</strong>
                     </div>
 
-                    <div class="ed-tile">
+                    {{-- <div class="ed-tile">
                         <span class="ed-tile-label">Total Won</span>
+                        
+                        <strong class="ed-tile-value" id="wonInfluencerCount">0 Ton</strong>
+                    </div> --}}
+                    <div class="ed-tile">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="ed-tile-label">Total Won</span>
+
+                            <button type="button" class="btn btn-sm btn-success"
+                                    id="exportWonInfluencer">
+                                <i class="fa fas fa-upload"></i>
+                            </button>
+                        </div>
+
                         <strong class="ed-tile-value" id="wonInfluencerCount">0 Ton</strong>
                     </div>
 
@@ -461,6 +474,27 @@
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
+    $('#exportWonInfluencer').on('click', function () {
+
+    let fromDate = $('#fromDate').val();
+    let toDate = $('#toDate').val();
+    let region_id= $('#region').val();
+    let employee_type_id=  $('#executive').val();
+    let employee_id=  $('#employeeName').val();
+
+    if (fromDate && toDate) {
+       
+
+    let url = "{{ route('sales.exportWonInfluencer') }}" +
+        "?from_date=" + encodeURIComponent(fromDate) +
+        "&to_date=" + encodeURIComponent(toDate) +
+        "&region_id=" + encodeURIComponent(region_id) +
+        "&employee_type_id=" + encodeURIComponent(employee_type_id) +
+        "&employee_id=" + encodeURIComponent(employee_id);
+
+        window.location.href = url;
+    }
+});
 let routeOverviewChart = null;
 
 function loadRouteOverview(dealer_id, from_date, to_date) {
