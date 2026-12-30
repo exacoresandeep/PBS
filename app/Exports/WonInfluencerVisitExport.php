@@ -34,8 +34,8 @@ class WonInfluencerVisitExport implements FromCollection, WithHeadings, WithMapp
                 'order.orderItems',
                 'createdBy'
             ])
-            ->whereDate('created_at', '>=', $this->fromDate)
-            ->whereDate('created_at', '<=', $this->toDate)
+            ->whereDate('updated_at', '>=', $this->fromDate)
+            ->whereDate('updated_at', '<=', $this->toDate)
             ->whereIn('created_by', $this->employeeIds)
             ->where('status', 'Won')
             ->whereNotNull('phone')

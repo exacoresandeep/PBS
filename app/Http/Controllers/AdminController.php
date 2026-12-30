@@ -137,8 +137,8 @@ class AdminController extends Controller
             ->get()
             ->sum('total_deal_volume');
         
-        $wonInfluencerCount = InfluencerVisit::whereDate('created_at', '>=', $request->from_date)
-            ->whereDate('created_at', '<=', $request->to_date)
+        $wonInfluencerCount = InfluencerVisit::whereDate('updated_at', '>=', $request->from_date)
+            ->whereDate('updated_at', '<=', $request->to_date)
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
             ->selectRaw('phone, MAX(won_volume) as won_volume')
