@@ -894,170 +894,176 @@ $(document).ready(function () {
             employee_type_id: $('#executive').val(),
             employee_id: $('#employeeName').val()
         };
-        $.ajax({
-            url: "{{ route('sales.filterDashboard') }}",
-            type: "GET",
-            data: filters,
-            dataType: "json",
+        if (
+            filters.from_date &&
+            filters.to_date &&
+            filters.employee_id
+        ) {
+            $.ajax({
+                url: "{{ route('sales.filterDashboard') }}",
+                type: "GET",
+                data: filters,
+                dataType: "json",
 
-            beforeSend: function () {
-                $('.ed-kpi-value').text('...');
-            },
+                beforeSend: function () {
+                    $('.ed-kpi-value').text('...');
+                },
 
-            success: function (response) {
+                success: function (response) {
 
-                $('#InfluencerCount').text(response.influencerCount);
-                $('#LeadWonCount').text(response.LeadWonCount);
-                $('#OpenFollowupCount').text(response.openFollowupCount);
-                $('#wonLeadCount').text(response.wonLeadCount);
-                $('#lostLeadCount').text(response.lostLeadCount);
-                $('#MonthlyTargetCount').text(response.monthlyTargetCount + ' Ton');
-                $('#AchievementCount').text(response.achievementCount + 'Ton');
-                $('#openLeadCount').text(response.openLeadCount + 'Ton');
-                $('#uniqueLeadCount').text(response.uniqueLeadCount + 'Ton');
+                    $('#InfluencerCount').text(response.influencerCount);
+                    $('#LeadWonCount').text(response.LeadWonCount);
+                    $('#OpenFollowupCount').text(response.openFollowupCount);
+                    $('#wonLeadCount').text(response.wonLeadCount);
+                    $('#lostLeadCount').text(response.lostLeadCount);
+                    $('#MonthlyTargetCount').text(response.monthlyTargetCount + ' Ton');
+                    $('#AchievementCount').text(response.achievementCount + 'Ton');
+                    $('#openLeadCount').text(response.openLeadCount + 'Ton');
+                    $('#uniqueLeadCount').text(response.uniqueLeadCount + 'Ton');
 
-                $('#openInfluencerCount').text(response.openInfluencerCount + 'Ton');
-                $('#uniqueInfluencerCount').text(response.uniqueInfluencerCount + 'Ton');
-                $('#wonInfluencerCount').text(response.wonInfluencerCount + 'Ton');
-                $('#lostInfluencerCount').text(response.lostInfluencerCount + 'Ton');
+                    $('#openInfluencerCount').text(response.openInfluencerCount + 'Ton');
+                    $('#uniqueInfluencerCount').text(response.uniqueInfluencerCount + 'Ton');
+                    $('#wonInfluencerCount').text(response.wonInfluencerCount + 'Ton');
+                    $('#lostInfluencerCount').text(response.lostInfluencerCount + 'Ton');
 
-                // Quantity Donut
-                let wonQty = Number(response.wonLeadCount)+Number(response.wonInfluencerCount) || 0;
-                let lostQty = Number(response.lostLeadCount)+Number(response.lostInfluencerCount) || 0;
+                    // Quantity Donut
+                    let wonQty = Number(response.wonLeadCount)+Number(response.wonInfluencerCount) || 0;
+                    let lostQty = Number(response.lostLeadCount)+Number(response.lostInfluencerCount) || 0;
 
-                $('#qtyTotal').text((wonQty + lostQty).toFixed(2) + ' Ton');
-                $('#qtyWon').text(wonQty.toFixed(2) + ' Ton');
-                $('#qtyLost').text(lostQty.toFixed(2) + ' Ton');
+                    $('#qtyTotal').text((wonQty + lostQty).toFixed(2) + ' Ton');
+                    $('#qtyWon').text(wonQty.toFixed(2) + ' Ton');
+                    $('#qtyLost').text(lostQty.toFixed(2) + ' Ton');
 
-                donutChart('qtyDonut', [
-                    { label: 'Won', value: wonQty, color: '#b03433' },
-                    { label: 'Lost', value: lostQty, color: '#111111' }
-                ]);
+                    donutChart('qtyDonut', [
+                        { label: 'Won', value: wonQty, color: '#b03433' },
+                        { label: 'Lost', value: lostQty, color: '#111111' }
+                    ]);
 
-                
+                    
 
-                // =====================================
-                // Overall Performance Rating
-                // =====================================
+                    // =====================================
+                    // Overall Performance Rating
+                    // =====================================
 
-                const performance = response.performance || {};
+                    const performance = response.performance || {};
 
-                // Get values from backend
-                const targetLeads = Number(performance.TargetUniqueLeads) || 0;
-                const targetVisits = Number(performance.TargetCustomerVisits) || 0;
+                    // Get values from backend
+                    const targetLeads = Number(performance.TargetUniqueLeads) || 0;
+                    const targetVisits = Number(performance.TargetCustomerVisits) || 0;
 
-                const uniqueLeadQty = Number(performance.uniqueLeadCreationQty) || 0;
-                const uniqueInfluencerQty = Number(performance.uniqueinfluencerCreationQty) || 0;
+                    const uniqueLeadQty = Number(performance.uniqueLeadCreationQty) || 0;
+                    const uniqueInfluencerQty = Number(performance.uniqueinfluencerCreationQty) || 0;
 
-                const leadWon = Number(performance.LeadWonCount) || 0;
-                const influencerWon = Number(performance.InfluencerWonCount) || 0;
+                    const leadWon = Number(performance.LeadWonCount) || 0;
+                    const influencerWon = Number(performance.InfluencerWonCount) || 0;
 
-                // 1. Leads Creation - Maximum 40%
-                const leadCreationScore = targetLeads > 0
-                    ? Math.min((uniqueLeadQty / targetLeads) * 40, 40)
+                    // 1. Leads Creation - Maximum 40%
+                    const leadCreationScore = targetLeads > 0
+                        ? Math.min((uniqueLeadQty / targetLeads) * 40, 40)
+                        : 0;
+
+                    // 2. Leads Won - Maximum 15%
+                    const leadWonScore = Math.min((leadWon / 100) * 15, 15);
+
+                    // 3. Influencers Won - Maximum 15%
+                    const influencerWonScore = Math.min((influencerWon / 100) * 15, 15);
+
+                    // 4. Influencer Visits - Maximum 30%
+                    const influencerVisitScore = targetVisits > 0
+                        ? Math.min((uniqueInfluencerQty / targetVisits) * 30, 30)
+                        : 0;
+
+                    // Calculate overall performance
+                    let overallPerformance =
+                        leadCreationScore +
+                        leadWonScore +
+                        influencerWonScore +
+                        influencerVisitScore;
+
+                    // Restrict between 0 and 100
+                    overallPerformance = Math.max(0, Math.min(overallPerformance, 100));
+
+                    // Update progress bar
+                    $('#performanceBar').css('width', overallPerformance + '%');
+
+                    // Update percentage label
+                    $('#performanceBarPercentage').text(
+                        overallPerformance.toFixed(1) + '%'
+                    );
+
+                    // console.log('Performance Breakdown:', {
+                    //     leadCreationScore: leadCreationScore.toFixed(2),
+                    //     leadWonScore: leadWonScore.toFixed(2),
+                    //     influencerWonScore: influencerWonScore.toFixed(2),
+                    //     influencerVisitScore: influencerVisitScore.toFixed(2),
+                    //     overallPerformance: overallPerformance.toFixed(2)
+                    // });
+
+                    //performance end here
+
+                    // Count Donut
+                    let won = Number(response.LeadWonCount)+Number(response.InfluencerWonCount) || 0;
+                    let open = Number(response.influencerCount)+Number(response.openFollowupCount) || 0;
+                    let lost = Number(response.LeadLostCount)+Number(response.InfluencerLostCount) || 0;
+
+                    let total = won + open + lost;
+
+                    let wonPercent = total ? Math.round(won / total * 100) : 0;
+                    let openPercent = total ? Math.round(open / total * 100) : 0;
+                    let lostPercent = total ? Math.round(lost / total * 100) : 0;
+
+                    $('#countTotal').text(total);
+                    $('#countWon').text(`${won} (${wonPercent}%)`);
+                    $('#countOpen').text(`${open} (${openPercent}%)`);
+                    $('#countLost').text(`${lost} (${lostPercent}%)`);
+
+                    donutChart('countDonut', [
+                        { label: 'Won', value: won, color: '#b03433' },
+                        { label: 'Open', value: open, color: '#0b2d7a' },
+                        { label: 'Lost', value: lost, color: '#111111' }
+                    ]);
+
+                    let target = Number(response.monthlyTargetCount) || 0;
+                    let achievement = Number(response.achievementCount) || 0;
+
+                    // Calculate actual achievement percentage
+                    
+                    let percentage = target > 0
+                    ? Math.min((achievement / target) * 100, 100)
                     : 0;
 
-                // 2. Leads Won - Maximum 15%
-                const leadWonScore = Math.min((leadWon / 100) * 15, 15);
+                    // Calculate remaining target
+                    let remaining = Math.max(target - achievement, 0);
 
-                // 3. Influencers Won - Maximum 15%
-                const influencerWonScore = Math.min((influencerWon / 100) * 15, 15);
+                    // Gauge percentage limited to 100%
+                    let gaugePercentage = Math.min(percentage, 100);
 
-                // 4. Influencer Visits - Maximum 30%
-                const influencerVisitScore = targetVisits > 0
-                    ? Math.min((uniqueInfluencerQty / targetVisits) * 30, 30)
-                    : 0;
+                    // Update dashboard values
+                    $('#currentMonthPercent').text(percentage.toFixed(1) + '%');
+                    $('#currentMonthTarget').text(target.toFixed(2) + ' Ton');
+                    $('#currentMonthAchieved').text(achievement.toFixed(2) + ' Ton');
+                    $('#currentMonthRemaining').text(remaining.toFixed(2) + ' Ton');
 
-                // Calculate overall performance
-                let overallPerformance =
-                    leadCreationScore +
-                    leadWonScore +
-                    influencerWonScore +
-                    influencerVisitScore;
+                    // Update existing gauge
+                    if (currentMonthGauge) {
 
-                // Restrict between 0 and 100
-                overallPerformance = Math.max(0, Math.min(overallPerformance, 100));
+                        currentMonthGauge.data.datasets[0].data = [
+                            gaugePercentage,
+                            100 - gaugePercentage
+                        ];
 
-                // Update progress bar
-                $('#performanceBar').css('width', overallPerformance + '%');
+                        currentMonthGauge.update();
+                    }
+                    loadDealerSalesChart(response.dealerChart);
+                    loadExecutiveChart(response.executiveChart);
+                    
+                },
 
-                // Update percentage label
-                $('#performanceBarPercentage').text(
-                    overallPerformance.toFixed(1) + '%'
-                );
-
-                // console.log('Performance Breakdown:', {
-                //     leadCreationScore: leadCreationScore.toFixed(2),
-                //     leadWonScore: leadWonScore.toFixed(2),
-                //     influencerWonScore: influencerWonScore.toFixed(2),
-                //     influencerVisitScore: influencerVisitScore.toFixed(2),
-                //     overallPerformance: overallPerformance.toFixed(2)
-                // });
-
-                //performance end here
-
-                // Count Donut
-                let won = Number(response.LeadWonCount)+Number(response.InfluencerWonCount) || 0;
-                let open = Number(response.influencerCount)+Number(response.openFollowupCount) || 0;
-                let lost = Number(response.LeadLostCount)+Number(response.InfluencerLostCount) || 0;
-
-                let total = won + open + lost;
-
-                let wonPercent = total ? Math.round(won / total * 100) : 0;
-                let openPercent = total ? Math.round(open / total * 100) : 0;
-                let lostPercent = total ? Math.round(lost / total * 100) : 0;
-
-                $('#countTotal').text(total);
-                $('#countWon').text(`${won} (${wonPercent}%)`);
-                $('#countOpen').text(`${open} (${openPercent}%)`);
-                $('#countLost').text(`${lost} (${lostPercent}%)`);
-
-                donutChart('countDonut', [
-                    { label: 'Won', value: won, color: '#b03433' },
-                    { label: 'Open', value: open, color: '#0b2d7a' },
-                    { label: 'Lost', value: lost, color: '#111111' }
-                ]);
-
-                let target = Number(response.monthlyTargetCount) || 0;
-                let achievement = Number(response.achievementCount) || 0;
-
-                // Calculate actual achievement percentage
-                
-                let percentage = target > 0
-                ? Math.min((achievement / target) * 100, 100)
-                : 0;
-
-                // Calculate remaining target
-                let remaining = Math.max(target - achievement, 0);
-
-                // Gauge percentage limited to 100%
-                let gaugePercentage = Math.min(percentage, 100);
-
-                // Update dashboard values
-                $('#currentMonthPercent').text(percentage.toFixed(1) + '%');
-                $('#currentMonthTarget').text(target.toFixed(2) + ' Ton');
-                $('#currentMonthAchieved').text(achievement.toFixed(2) + ' Ton');
-                $('#currentMonthRemaining').text(remaining.toFixed(2) + ' Ton');
-
-                // Update existing gauge
-                if (currentMonthGauge) {
-
-                    currentMonthGauge.data.datasets[0].data = [
-                        gaugePercentage,
-                        100 - gaugePercentage
-                    ];
-
-                    currentMonthGauge.update();
+                error: function (xhr) {
+                    console.error(xhr.responseText);
                 }
-                loadDealerSalesChart(response.dealerChart);
-                loadExecutiveChart(response.executiveChart);
-                
-            },
-
-            error: function (xhr) {
-                console.error(xhr.responseText);
-            }
-        });
+            });
+        }
         
     }
 
