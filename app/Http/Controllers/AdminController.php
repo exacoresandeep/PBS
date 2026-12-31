@@ -137,22 +137,33 @@ class AdminController extends Controller
             ->get()
             ->sum('total_deal_volume');
         
+        // $wonInfluencerCount = InfluencerVisit::whereDate('updated_at', '>=', $request->from_date)
+        //     ->whereDate('updated_at', '<=', $request->to_date)
+        //     ->whereIn('created_by', $employeeIds)
+        //     ->where('status', 'Won')
+        //     // ->selectRaw('phone, MAX(won_volume) as won_volume')
+        //     ->groupBy('phone')
+        //     ->get()
+        //     ->sum('won_volume');
+        // $lostInfluencerCount = InfluencerVisit::whereDate('updated_at', '>=', $request->from_date)
+        //     ->whereDate('updated_at', '<=', $request->to_date)
+        //     ->whereIn('created_by', $employeeIds)
+        //     ->where('status', 'Lost')
+        //     // ->selectRaw('phone, MAX(lost_volume) as lost_volume')
+        //     ->groupBy('phone')
+        //     ->get()
+        //     ->sum('lost_volume');
         $wonInfluencerCount = InfluencerVisit::whereDate('updated_at', '>=', $request->from_date)
-            ->whereDate('updated_at', '<=', $request->to_date)
-            ->whereIn('created_by', $employeeIds)
-            ->where('status', 'Won')
-            // ->selectRaw('phone, MAX(won_volume) as won_volume')
-            ->groupBy('phone')
-            ->get()
-            ->sum('won_volume');
-        $lostInfluencerCount = InfluencerVisit::whereDate('updated_at', '>=', $request->from_date)
-            ->whereDate('updated_at', '<=', $request->to_date)
-            ->whereIn('created_by', $employeeIds)
-            ->where('status', 'Lost')
-            // ->selectRaw('phone, MAX(lost_volume) as lost_volume')
-            ->groupBy('phone')
-            ->get()
-            ->sum('lost_volume');
+    ->whereDate('updated_at', '<=', $request->to_date)
+    ->whereIn('created_by', $employeeIds)
+    ->where('status', 'Won')
+    ->sum('won_volume');
+
+$lostInfluencerCount = InfluencerVisit::whereDate('updated_at', '>=', $request->from_date)
+    ->whereDate('updated_at', '<=', $request->to_date)
+    ->whereIn('created_by', $employeeIds)
+    ->where('status', 'Lost')
+    ->sum('lost_volume');
         $LeadLostCountQuery=Lead::whereIn('created_by', $employeeIds)->where('status', 'Lost');    
         $InfluencerWonCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Won');       
         $InfluencerLostCountQuery=InfluencerVisit::whereIn('created_by', $employeeIds)->where('status', 'Lost');     
