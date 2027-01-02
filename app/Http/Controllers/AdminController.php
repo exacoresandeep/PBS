@@ -103,7 +103,7 @@ class AdminController extends Controller
                 });
             })
             ->selectRaw('phone, MAX(total_quantity) as total_quantity')
-            // ->groupBy('phone')
+            ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
         $wonLeadCount = Lead::
@@ -122,7 +122,7 @@ class AdminController extends Controller
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
             ->selectRaw('phone, MAX(total_quantity) as total_quantity')
-            // ->groupBy('phone')
+            ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
         $lostLeadCount = Lead:: where(function ($q) use ($request) {
