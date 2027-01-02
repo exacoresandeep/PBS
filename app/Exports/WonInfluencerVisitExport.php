@@ -26,8 +26,6 @@ class WonInfluencerVisitExport implements FromCollection, WithHeadings, WithMapp
 
     public function collection()
     {
-        $fromDate=$this->fromDate;
-        $toDate=$this->toDate;
         $visits = InfluencerVisit::with([
                 'district',
                 'order.dealer',
@@ -36,12 +34,8 @@ class WonInfluencerVisitExport implements FromCollection, WithHeadings, WithMapp
                 'order.orderItems',
                 'createdBy'
             ])
-            // ->whereDate('updated_at', '>=', $this->fromDate)
-            // ->whereDate('updated_at', '<=', $this->toDate)
-             ->where(function ($q) use ($fromDate, $toDate) {
-                $q->whereBetween('created_at', [$fromDate, $toDate])
-                ->orWhereBetween('updated_at', [$fromDate, $toDate]);
-            })
+            ->whereDate('updated_at', '>=', $this->fromDate)
+            ->whereDate('updated_at', '<=', $this->toDate)
             ->whereIn('created_by', $this->employeeIds)
             ->where('status', 'Won')
             ->whereNotNull('phone')
