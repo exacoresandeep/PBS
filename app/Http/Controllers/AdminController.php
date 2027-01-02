@@ -121,8 +121,8 @@ class AdminController extends Controller
     //         ->whereDate('created_at', '<=', $request->to_date)
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Won')
-            ->selectRaw('phone, MAX(total_quantity) as total_quantity')
-            ->groupBy('phone')
+            // ->selectRaw('phone, MAX(total_quantity) as total_quantity')
+            // ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
         $lostLeadCount = Lead:: where(function ($q) use ($request) {
@@ -138,8 +138,8 @@ class AdminController extends Controller
             // ->whereDate('created_at', '<=', $request->to_date)
             ->whereIn('created_by', $employeeIds)
             ->where('status', 'Lost')
-            ->selectRaw('phone, MAX(total_quantity) as total_quantity')
-            ->groupBy('phone')
+            // ->selectRaw('phone, MAX(total_quantity) as total_quantity')
+            // ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
         $uniqueInfluencerCount = InfluencerVisit::whereDate('created_at', '>=', $request->from_date)
