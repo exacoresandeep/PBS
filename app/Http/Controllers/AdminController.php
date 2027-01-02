@@ -125,7 +125,7 @@ class AdminController extends Controller
             ->groupBy('phone')
             ->get()
             ->sum('total_quantity');
-        $lostLeadCount = Lead:: ->where(function ($q) use ($request) {
+        $lostLeadCount = Lead:: where(function ($q) use ($request) {
 
         $fromDate = $request->from_date . ' 00:00:00';
         $toDate   = $request->to_date . ' 23:59:59';
